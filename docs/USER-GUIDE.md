@@ -28,9 +28,9 @@ the plugin opens it read-only and writes new candidate databases and run
 artifacts separately.
 
 ```powershell
-python "H:\KR-Developer-Studio\_plugins\mre-axioma\skills\mre-axioma\scripts\mre_axioma.py" status
-python "H:\KR-Developer-Studio\_plugins\mre-axioma\skills\mre-axioma\scripts\mre_axioma.py" discover --count 32 --strategy cross_domain
-python "H:\KR-Developer-Studio\_plugins\mre-axioma\skills\mre-axioma\scripts\mre_axioma.py" research --agents 4 --topic "Develop a source-bound algebraic hypothesis."
+python "H:\KR-Developer-Studio\.agents\plugins\mre-axioma\skills\mre-axioma\scripts\mre_axioma.py" status
+python "H:\KR-Developer-Studio\.agents\plugins\mre-axioma\skills\mre-axioma\scripts\mre_axioma.py" discover --count 32 --strategy cross_domain
+python "H:\KR-Developer-Studio\.agents\plugins\mre-axioma\skills\mre-axioma\scripts\mre_axioma.py" research --agents 4 --topic "Develop a source-bound algebraic hypothesis."
 ```
 
 Report source IDs, numerical result, revision result and Lean result separately.

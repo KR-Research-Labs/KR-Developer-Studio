@@ -4,7 +4,7 @@ KR Developer Studio separates versionable source code (Git repository) from heav
 
 ## Component Layers
 
-1. **Host IDE (External Prerequisite)** — Google Antigravity Desktop / CLI loads the four plugins from `%USERPROFILE%\.gemini\config\plugins\`.
+1. **Host IDE (External Prerequisite)** — Google Antigravity Desktop / CLI loads the four workspace-local plugins from `<install-dir>\.agents\plugins\`.
 2. **Plugin Layer**
    - `kr-compile` (`/kr-compile`) — rules, skill, and `kr_tool.py` CLI wrapping the KR Compiler IDE.
    - `tri-agent-orchestrator` (`/orchestrate`) — fixed worker pool (`max_workers = 3`), `planner` / `implementer` / `reviewer` agent definitions, isolated Git worktrees, approval gates, and local web dashboard (`127.0.0.1:47890`).

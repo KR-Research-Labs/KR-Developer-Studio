@@ -1,6 +1,6 @@
 # Antigravity Integration — KR Developer Studio v1.0.0
 
-KR Developer Studio installs strictly as standard **Antigravity plugins** under `%USERPROFILE%\.gemini\config\plugins\` without patching the Antigravity desktop application.
+KR Developer Studio installs strictly as standard **workspace-local Antigravity plugins** under `<install-dir>\.agents\plugins\`, without patching the Antigravity desktop application or writing plugin state into a user profile on `C:`.
 
 ## Installed Plugin Directories
 - `kr-compile` — provides `/kr-compile`, `rules/AGENTS.md`, and `kr_tool.py`
