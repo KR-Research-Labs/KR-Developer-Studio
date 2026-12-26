@@ -7,6 +7,7 @@ Native Windows x64 offline installer compiled with the **KR Compiler IDE** from 
 1. **`kr-compile`** — KR Compiler IDE (`project/`) + Antigravity plugin (`plugin/`), dynamically updates `kr_tool.py` fallback compiler path and creates `set-kr-env.bat`.
 2. **`orchestrate`** — Tri-Agent Orchestrator Antigravity plugin (`tri-agent-orchestrator`) + `orchestrator.cmd` wrapper.
 3. **`kr-blender-studio`** — KR Blender Studio (`project/`) + Antigravity plugin (`plugin/`), dynamically regenerates `mcp_config.json` with the detected or specified Blender `python.exe` and target installation path.
+4. **`mre-axioma`** — MathResearchEngine + AXIOMA project (`project/`) containing the canonical 1.49 GB Math_re SQLite corpus plus the Antigravity research plugin (`plugin/`).
 
 ## Usage
 
@@ -25,7 +26,7 @@ Double-click `KR_BUILD\kr-installer-*.exe` (or run without arguments) to pick co
 .\KR_BUILD\kr-installer-*.exe --components all --install-dir "C:\KR-Developer-Studio" --dry-run
 
 # Unattended install of selected components
-.\KR_BUILD\kr-installer-*.exe --components kr-compile,orchestrate --install-dir "H:\KR-Developer-Studio" --yes
+.\KR_BUILD\kr-installer-*.exe --components kr-compile,orchestrate,mre-axioma --install-dir "H:\KR-Developer-Studio" --yes
 ```
 
 ## Build

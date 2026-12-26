@@ -1,0 +1,12 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "mre-axioma",
+  "displayName": "MRE AXIOMA Research",
+  "version": "1.0.0",
+  "description": "Lokale Math_re-gestuetzte Hypothesenforschung mit AXIOMA-Rollen, numerischer Gegenbeispielsuche, Revision und optionaler lokaler Lean-Pruefung.",
+  "suggestedPrompts": [
+    "Nutze MRE AXIOMA, um aus Math_re eine quellengebundene Hypothese zu entwickeln, zu testen und als Forschungsdossier auszugeben.",
+    "Starte einen AXIOMA-Vier-Rollen-Lauf zu diesem mathematischen Forschungsproblem und werte die Revisionen aus.",
+    "Generiere neue Math_re-Kandidaten, verwerfe numerisch widerlegte Formeln und erstelle einen HTML-Forschungsbericht."
+  ]
+}

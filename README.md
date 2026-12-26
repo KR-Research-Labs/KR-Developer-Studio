@@ -15,10 +15,10 @@
 ## Overview / Überblick
 
 **English:**  
-KR Developer Studio v1.0.0 unifies three Antigravity plugins, their underlying native engines, a reference 3D application (**KR 3D Character Studio**), and a self-hosted 4-language offline installer into one reproducible Windows 11 x64 development ecosystem.
+KR Developer Studio v1.0.0 unifies four Antigravity plugins, their underlying native engines, a reference 3D application (**KR 3D Character Studio**), and a self-hosted 4-language offline installer into one reproducible Windows 11 x64 development ecosystem.
 
 **Deutsch:**  
-KR Developer Studio v1.0.0 bündelt drei Antigravity-Plugins, die zugehörigen nativen Entwicklungsengines, eine vollständige 3D-Referenzanwendung (**KR 3D Character Studio**) sowie einen in vier KR-Sprachen selbst entwickelten Offline-Installer zu einem reproduzierbaren Windows-11-x64-Ökosystem.
+KR Developer Studio v1.0.0 bündelt vier Antigravity-Plugins, die zugehörigen nativen Entwicklungsengines, eine vollständige 3D-Referenzanwendung (**KR 3D Character Studio**) sowie einen in vier KR-Sprachen selbst entwickelten Offline-Installer zu einem reproduzierbaren Windows-11-x64-Ökosystem.
 
 ---
 
@@ -30,10 +30,12 @@ flowchart TD
     AG --> P1["/kr-compile\nKR Compiler IDE v4.3.2"]
     AG --> P2["/orchestrate\nTri-Agent Orchestrator v1.0.0"]
     AG --> P3["/kr-blender-studio\nKR Blender Studio v1.0.0"]
+    AG --> P4["/mre-axioma\nMath_re Research + AXIOMA"]
 
     P1 --> C1["C++20 · Rust · Go · Python-AOT\nNative Windows x64 / Linux / Android"]
     P2 --> C2["Planner · Implementer · Reviewer\nIsolated Git Worktrees · max_workers=3"]
     P3 --> C3["Local Blender MCP Server\n18 Tools · GLB / Rigging / Animation"]
+    P4 --> C4["1.2M+ formula corpus · numerical falsification\nrole revision · local Lean status"]
 
     C1 --> REF["KR 3D Character Studio v1.0.0\nOpenGL 3.3 · GPU Skinning · 69 Meshes"]
     C2 --> REF
@@ -42,6 +44,7 @@ flowchart TD
     INST["KR-Developer-Studio-Setup-v1.0.0.exe\n(Built with KR Compiler v4.3.2 · 4 Languages)"] --> P1
     INST --> P2
     INST --> P3
+    INST --> P4
 ```
 
 ---
@@ -60,6 +63,10 @@ flowchart TD
 - **EN:** Local Blender MCP integration exposing **18 MCP tools** for 3D modeling, materials, rigging, animation, rendering, validation, and GLB export.
 - **DE:** Lokale Blender-Integration mit **18 MCP-Werkzeugen** für dreidimensionale Modellierung, Materialien, Rigging, Animationen, Rendering, Validierung und GLB-Export.
 
+### 4. MRE AXIOMA Research (`v1.0.0`) — `/mre-axioma`
+- **EN:** Local, source-bound mathematical research backed by the canonical Math_re formula corpus, hypothesis discovery, numerical falsification, role revisions and explicit local Lean proof status.
+- **DE:** Lokale, quellengebundene mathematische Forschung mit dem kanonischen Math_re-Formelkorpus, Hypothesengenerierung, numerischer Falsifikation, Rollenrevisionen und explizitem lokalem Lean-Status.
+
 ---
 
 ## Unified Offline Installer / Gemeinsamer Offline-Installer
@@ -67,7 +74,7 @@ flowchart TD
 The installer `KR-Developer-Studio-Setup-v1.0.0.exe` (7.94 MB) is itself written in **KR Unified Language** (`C++20` + `Rust` + `Go` + `Python-AOT`) and compiled with **KR Compiler IDE v4.3.2**.
 
 - Native Windows 11 x64 executable (no external installer framework)
-- Selective or full installation (`kr-compile`, `orchestrate`, `kr-blender-studio`)
+- Selective or full installation (`kr-compile`, `orchestrate`, `kr-blender-studio`, `mre-axioma`)
 - Interactive wizard & unattended CLI mode (`--components`, `--install-dir`, `--plugins-dir`, `--yes`, `--dry-run`, `--check`, `--self-test`)
 - Default target path: `H:\KR-Developer-Studio` (user-configurable)
 - Dynamic path rewriting for `kr_tool.py`, `set-kr-env.bat`, `orchestrator.cmd`, and Blender `mcp_config.json`
@@ -82,7 +89,7 @@ The installer `KR-Developer-Studio-Setup-v1.0.0.exe` (7.94 MB) is itself written
 - **Google Antigravity** (Desktop App — external prerequisite, not bundled)
 - **Blender 4.x / 5.x** (external prerequisite for `kr-blender-studio`, not bundled)
 - **Python 3.10+** (for `kr_tool.py` and `orchestrator.py` helper CLIs)
-- **~4 GB free disk space** on `H:` (for offline package extraction and installation)
+- **~6 GB free disk space** on `H:` (including the 1.49 GB Math_re formula corpus)
 
 ### Install from Release Artifacts / Installation aus dem Release
 1. Download the release artifacts from **Releases → `v1.0.0`**.
@@ -110,6 +117,7 @@ The installer `KR-Developer-Studio-Setup-v1.0.0.exe` (7.94 MB) is itself written
 | `/kr-compile` | `kr-compile` | Validate, scaffold, build, and repair multilingual `.kr` projects |
 | `/orchestrate` | `tri-agent-orchestrator` | Coordinate `planner`, `implementer`, and `reviewer` in isolated Git worktrees |
 | `/kr-blender-studio` | `kr-blender-studio` | Create, rig, animate, validate, render, and export original 3D assets |
+| `/mre-axioma` | `mre-axioma` | Develop source-bound Math_re hypotheses, test them, revise them and report Lean status |
 
 ---
 

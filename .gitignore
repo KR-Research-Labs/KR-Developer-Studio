@@ -27,3 +27,8 @@ tmp/
 **/mcp_config.json
 tasks.json
 *.log
+.agents/
+
+# Generated offline staging tree. Its source of truth is the versioned
+# MathResearchEngine repository and its Git-LFS corpus.
+/components/mre-axioma/project/

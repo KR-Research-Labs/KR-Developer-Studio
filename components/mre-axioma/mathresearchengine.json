@@ -1,0 +1,9 @@
+{
+  "format": "kr-mre-axioma-engine-source-v1",
+  "repository": "https://github.com/kruemmel-python/MathResearchEngine.git",
+  "revision": "ae42864364e5567d3a4b1b16a444c6ad029a3380",
+  "git_lfs_required": true,
+  "canonical_corpus": "data/math_re/research.sqlite",
+  "corpus_sha256": "0B4735B4963AFF2CEFF14B37459F87B1AFEDDF8D1A89CCB3888C79A54FA93AE8",
+  "corpus_bytes": 1495109632
+}
