@@ -1,0 +1,6 @@
+{
+  "name": "kr-compile",
+  "version": "1.0.0",
+  "description": "KR Compiler IDE & Multilingual KR Programming Plugin for Antigravity (C++20, Rust, Go unified)",
+  "author": "Antigravity Pair Programmer"
+}

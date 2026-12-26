@@ -1,0 +1,11 @@
+[project]
+name = "KR_DEVELOPER_STUDIO_INSTALLER"
+version = "1.0.0"
+edition = "2026"
+entry = "main.kr"
+target = "WINDOWS"
+
+[build]
+cpp_standard = "c++20"
+optimization = "O2"
+warnings = "all"

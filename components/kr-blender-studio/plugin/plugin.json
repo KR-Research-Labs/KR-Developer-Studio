@@ -1,0 +1,8 @@
+{
+  "$schema":"https://antigravity.google/schemas/v1/plugin.json",
+  "name":"kr-blender-studio",
+  "displayName":"KR Blender Studio",
+  "version":"1.0.0",
+  "description":"Local Blender modeling, materials, rigging, animation, rendering and asset export.",
+  "suggestedPrompts":["Create a stylized character, animate a walk cycle and render three views.","Create an original game asset and export it as GLB."]
+}

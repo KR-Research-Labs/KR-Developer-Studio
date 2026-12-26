@@ -1,0 +1,11 @@
+{
+  "name": "tri-agent-orchestrator",
+  "displayName": "Tri-Agent Orchestrator",
+  "version": "1.0.0",
+  "description": "Orchestrator-Plugin mit festem Worker-Pool (Standard: max. 3 parallele Unteragenten), isolierten Git-Worktrees, gemeinsamem Statusspeicher, Freigabegrenzen und lokalem Dashboard.",
+  "suggestedPrompts": [
+    "Starte den Tri-Agent Orchestrator für diese Aufgabe mit max. 3 parallelen Unteragenten",
+    "Initialisiere den Orchestrator-Statusspeicher und öffne das lokale Fortschritts-UI",
+    "Prüfe den aktuellen Status aller Worker und offenen Rückfragen"
+  ]
+}

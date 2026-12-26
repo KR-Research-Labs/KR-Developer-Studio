@@ -1,0 +1,10 @@
+tmp/
+KR_BUILD/
+release/
+*.log
+*.o
+*.obj
+*.exe
+*.dll
+dist/
+.orchestrator/worktrees/

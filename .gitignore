@@ -1,0 +1,29 @@
+# Build outputs & caches
+KR_BUILD/
+build/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.gradle/
+.orchestrator/
+tmp/
+
+# Large offline packages & binaries (stored in GitHub Releases, not Git history)
+*.zip
+*.tar.gz
+*.tar.xz
+*.part-*
+*.exe
+*.dll
+*.a
+*.so
+*.o
+*.jar
+*.bmp
+
+# Local / machine-specific configs
+**/mcp_config.json
+tasks.json
+*.log

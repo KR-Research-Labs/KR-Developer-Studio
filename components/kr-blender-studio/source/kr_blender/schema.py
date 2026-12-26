@@ -1,0 +1,53 @@
+"""Single source of MCP contracts; strict validation, no free-form Python."""
+import math,re
+S=lambda **kw: {"type":"string",**kw}
+N=lambda **kw: {"type":"number",**kw}
+I=lambda **kw: {"type":"integer",**kw}
+B={"type":"boolean"}
+def vec(n=3,lo=-1000,hi=1000): return {"type":"array","items":N(minimum=lo,maximum=hi),"minItems":n,"maxItems":n}
+def arr(item,lo=1,hi=100): return {"type":"array","items":item,"minItems":lo,"maxItems":hi}
+def obj(props,required=()): return {"type":"object","properties":props,"required":list(required),"additionalProperties":False}
+name=S(minLength=1,maxLength=80)
+project=S(pattern="^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$")
+enum=lambda *x:S(enum=list(x))
+reg={}
+def add(n,desc,props,req=(),write=False):
+    reg[n]=(desc,obj({"project":project,**props},["project",*req]),write)
+add("new_scene","Create an empty project (fails if it exists).",{},write=True)
+add("create_mesh","Create primitive or custom vertex/face mesh.",{"name":name,"kind":enum("cube","sphere","cylinder","cone","plane","torus","custom"),"location":vec(),"scale":vec(3,.001,100),"rotation":vec(),"vertices":arr(vec(),3,50000),"faces":arr(arr(I(minimum=0,maximum=49999),3,64),1,50000)},["name","kind"],True)
+add("transform_object","Set position, Euler degrees and scale.",{"name":name,"location":vec(),"rotation":vec(),"scale":vec(3,.001,100)},["name"],True)
+add("create_material","Create and assign a procedural PBR material.",{"name":name,"object":name,"color":vec(4,0,1),"metallic":N(minimum=0,maximum=1),"roughness":N(minimum=0,maximum=1),"texture":enum("solid","noise","checker")},["name","object","color"],True)
+add("create_character","Create a stylized articulated humanoid with weighted skinned mesh and skeleton.",{"name":name,"height":N(minimum=.5,maximum=10),"color":vec(4,0,1)},["name"],True)
+bone=obj({"name":name,"head":vec(),"tail":vec(),"parent":name},["name","head","tail"])
+add("create_armature","Create custom hierarchical armature; parents must precede children.",{"name":name,"bones":arr(bone,1,128)},["name","bones"],True)
+add("auto_weight","Bind mesh to armature using Blender automatic weights.",{"mesh":name,"armature":name},["mesh","armature"],True)
+key=obj({"frame":I(minimum=1,maximum=10000),"location":vec(),"rotation":vec(),"scale":vec(3,.001,100)},["frame"])
+add("create_animation","Insert object or pose-bone transform keyframes, angles in degrees.",{"object":name,"bone":name,"keys":arr(key,1,500),"interpolation":enum("LINEAR","BEZIER","CONSTANT")},["object","keys"],True)
+add("walk_cycle","Animate the built-in humanoid rig.",{"armature":name,"start":I(minimum=1,maximum=9900),"cycles":I(minimum=1,maximum=4)},["armature"],True)
+add("create_terrain","Build deterministic fractal-like grid terrain.",{"name":name,"size":N(minimum=1,maximum=200),"resolution":I(minimum=8,maximum=160),"height":N(minimum=0,maximum=30),"seed":I(minimum=0,maximum=99999)},["name"],True)
+add("mesh_modifier","Add/apply modeling modifier.",{"object":name,"kind":enum("SUBSURF","BEVEL","DECIMATE","SOLIDIFY"),"amount":N(minimum=.001,maximum=4),"apply":B},["object","kind"],True)
+add("setup_scene","Set render camera and three lights around scene or supplied target.",{"target":vec(),"distance":N(minimum=.1,maximum=1000),"fps":I(minimum=1,maximum=120),"background":vec(4,0,1)},[],True)
+add("inspect_scene","List objects, bounds, geometry, rigs and frame range.",{})
+add("validate_mesh","Measure topology: boundary/nonmanifold edges, degenerate faces, loose vertices, weight coverage.",{"object":name})
+add("render_preview","Render image from an automatically framed view; returns actual PNG to MCP.",{"view":enum("front","side","rear","three_quarter","top"),"frame":I(minimum=1,maximum=10000),"resolution":I(minimum=128,maximum=1024)},[])
+add("render_animation","Render numbered PNG frames using existing camera, max 120 frames.",{"start":I(minimum=1,maximum=10000),"end":I(minimum=1,maximum=10000),"resolution":I(minimum=128,maximum=1024)},["start","end"])
+add("export_asset","Export scene to GLB, FBX, OBJ, STL or USD.",{"format":enum("glb","fbx","obj","stl","usd")},["format"])
+add("save_project","Confirm current persisted native .blend file.",{})
+def validate(v,s,path="arguments"):
+    t=s["type"]
+    ok={"object":lambda:isinstance(v,dict),"array":lambda:isinstance(v,list),"string":lambda:isinstance(v,str),"number":lambda:type(v) in (int,float) and math.isfinite(v),"integer":lambda:type(v) is int,"boolean":lambda:type(v) is bool}[t]()
+    if not ok: raise ValueError(f"{path}: expected {t}")
+    if "enum" in s and v not in s["enum"]: raise ValueError(f"{path}: invalid choice")
+    if t=="object":
+        for k in s["required"]:
+            if k not in v: raise ValueError(f"{path}: missing {k}")
+        for k,x in v.items():
+            if k not in s["properties"]: raise ValueError(f"{path}: unknown {k}")
+            validate(x,s["properties"][k],path+"."+k)
+    elif t=="array":
+        if not s.get("minItems",0)<=len(v)<=s.get("maxItems",100000): raise ValueError(f"{path}: invalid length")
+        for i,x in enumerate(v): validate(x,s["items"],f"{path}[{i}]")
+    elif t=="string":
+        if not s.get("minLength",0)<=len(v)<=s.get("maxLength",10000) or ("pattern" in s and not re.fullmatch(s["pattern"],v)): raise ValueError(f"{path}: invalid text")
+    elif t in ("integer","number"):
+        if not s.get("minimum",-math.inf)<=v<=s.get("maximum",math.inf): raise ValueError(f"{path}: out of range")

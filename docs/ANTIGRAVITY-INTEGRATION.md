@@ -1,0 +1,16 @@
+# Antigravity Integration — KR Developer Studio v1.0.0
+
+KR Developer Studio installs strictly as standard **Antigravity plugins** under `%USERPROFILE%\.gemini\config\plugins\` without patching the Antigravity desktop application.
+
+## Installed Plugin Directories
+- `kr-compile` — provides `/kr-compile`, `rules/AGENTS.md`, and `kr_tool.py`
+- `tri-agent-orchestrator` — provides `/orchestrate`, `agents/{planner,implementer,reviewer}.md`, `rules/AGENTS.md`, and `orchestrator.py`
+- `kr-blender-studio` — provides `/kr-blender-studio`, `mcp_config.json` (generated dynamically by the installer), and the local Blender MCP server (18 tools)
+
+## Verification Inside Antigravity
+1. Open **Customizations → Plugins** and confirm all three plugins are enabled.
+2. Test `/kr-compile` with `kr doctor`.
+3. Test `/orchestrate` by initializing `.orchestrator/` with `max_workers = 3`.
+4. Test `/kr-blender-studio` by running `inspect_scene` or `new_scene` via the MCP server.
+
+> *Disclaimer:* KR Developer Studio is developed by KR Research Labs and is not an official Google product.

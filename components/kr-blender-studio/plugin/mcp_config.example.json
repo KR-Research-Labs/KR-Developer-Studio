@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "kr-blender": {
+      "timeoutSeconds": 660,
+      "command": "<BLENDER_PYTHON_EXE>",
+      "args": [
+        "-B",
+        "<INSTALL_DIR>\\kr-blender-studio\\mcp_server.py"
+      ],
+      "cwd": "<INSTALL_DIR>\\kr-blender-studio",
+      "env": {
+        "TMP": "<INSTALL_DIR>\\kr-blender-studio\\runtime\\temp",
+        "APPDATA": "<INSTALL_DIR>\\kr-blender-studio\\runtime\\appdata",
+        "TEMP": "<INSTALL_DIR>\\kr-blender-studio\\runtime\\temp",
+        "PYTHONPYCACHEPREFIX": "<INSTALL_DIR>\\kr-blender-studio\\runtime\\pycache",
+        "LOCALAPPDATA": "<INSTALL_DIR>\\kr-blender-studio\\runtime\\localappdata"
+      }
+    }
+  }
+}

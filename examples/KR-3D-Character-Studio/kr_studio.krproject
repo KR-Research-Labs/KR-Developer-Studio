@@ -1,0 +1,14 @@
+[project]
+name = "kr_3d_character_studio"
+version = "1.0.0"
+edition = "2026"
+entry = "main.kr"
+target = "WINDOWS"
+
+[dependencies]
+sdl3 = true
+packages = ["opengl32", "psapi", "winmm"]
+
+[build]
+optimization = "O3"
+warnings = "all"

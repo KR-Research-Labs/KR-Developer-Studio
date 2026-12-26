@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use KR Developer Studio in your research or development, please cite it using this metadata."
+title: "KR Developer Studio"
+version: 1.0.0
+date-released: 2026-12-26
+authors:
+  - name: "KR Research Labs"
+repository-code: "https://github.com/KR-Research-Labs/KR-Developer-Studio"
+url: "https://github.com/KR-Research-Labs/KR-Developer-Studio"
+abstract: "AI-assisted native software and 3D development ecosystem featuring the KR multilingual compiler, multi-agent orchestration, Blender MCP integration, and a unified offline installer."
+keywords:
+  - kr-compiler
+  - polyglot
+  - multi-agent-orchestration
+  - blender-mcp
+  - antigravity
+  - windows-x64

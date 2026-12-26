@@ -1,0 +1,655 @@
+// ============================================================================
+// KR Developer Studio - Offline Installer (KR Unified Language v1.0.0)
+// ----------------------------------------------------------------------------
+// Installs all 3 KR plugins (individually or together) from a central offline
+// source folder into a user-chosen target directory and dynamically rewrites
+// all absolute paths in plugin configurations (mcp_config.json, kr_tool.py,
+// helper launchers, and install-manifest.json).
+//
+// Languages fused in one .kr file:
+//   - Rust   : component mask validation, path checks, boundary probe
+//   - Go     : step orchestration, disk size estimation, boundary probe
+//   - Python : prerequisite readiness scoring (AOT_NATIVE_CPP20_BRIDGE)
+//   - C++20  : Windows prerequisite detection, robocopy runner, dynamic JSON
+//              config writer, interactive wizard & non-interactive CLI
+// ============================================================================
+
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+// ============================================================================
+// 1. [RUST] Component validation & safety checks (libkr_rust.a)
+// ============================================================================
+pub fn rust_validate_component_mask(mask: i32) -> bool {
+    mask >= 1 && mask <= 7
+}
+
+pub fn rust_count_selected_components(mask: i32) -> i32 {
+    let mut count: i32 = 0;
+    if (mask & 1) != 0 {
+        count = count + 1;
+    }
+    if (mask & 2) != 0 {
+        count = count + 1;
+    }
+    if (mask & 4) != 0 {
+        count = count + 1;
+    }
+    count
+}
+
+pub fn rust_validate_install_path_len(path_len: i32) -> bool {
+    path_len >= 3 && path_len <= 240
+}
+
+pub fn rust_installer_probe(seed: i32) -> i32 {
+    (seed * 5) + 11
+}
+
+// ============================================================================
+// 2. [GO] Step orchestration & disk space estimation (libkr_go.a)
+// ============================================================================
+package main
+
+func go_select_install_step(mask int32, bit int32) bool {
+    if bit != 1 && bit != 2 && bit != 4 {
+        return false
+    }
+    return (mask & bit) != 0
+}
+
+func go_estimate_required_mb(mask int32) int32 {
+    var total int32 = 0
+    if (mask & 1) != 0 {
+        total = total + 3700
+    }
+    if (mask & 2) != 0 {
+        total = total + 1
+    }
+    if (mask & 4) != 0 {
+        total = total + 25
+    }
+    return total
+}
+
+func go_installer_probe(rustVal int32) int32 {
+    return rustVal + 20
+}
+
+// ============================================================================
+// 3. [PYTHON] Prerequisite readiness scoring (AOT_NATIVE_CPP20_BRIDGE)
+// ============================================================================
+def python_check_readiness(has_antigravity: int32, has_blender: int32, mask: int32) -> int32:
+    if has_antigravity <= 0:
+        return 0
+    needs_blender = 0
+    if (mask & 4) != 0:
+        needs_blender = 1
+    if needs_blender > 0 and has_blender <= 0:
+        return 75
+    return 100
+
+// ============================================================================
+// 4. [C++20] Native Windows Installer Engine & Interactive Wizard
+// ============================================================================
+namespace krs {
+
+constexpr int32_t COMP_KR_COMPILE = 1;
+constexpr int32_t COMP_ORCHESTRATE = 2;
+constexpr int32_t COMP_BLENDER_STUDIO = 4;
+
+struct Options {
+    std::string sourceDir;
+    std::string installDir;
+    std::string pluginsDir;
+    std::string blenderPython;
+    int32_t mask = 7; // default: all 3
+    bool dryRun = false;
+    bool checkOnly = false;
+    bool selfTest = false;
+    bool yes = false;
+    bool interactive = true;
+    bool showHelp = false;
+};
+
+static std::string trim(const std::string& s) {
+    size_t start = 0;
+    while (start < s.size() && (s[start] == ' ' || s[start] == '\t' || s[start] == '\r' || s[start] == '\n')) {
+        ++start;
+    }
+    size_t end = s.size();
+    while (end > start && (s[end - 1] == ' ' || s[end - 1] == '\t' || s[end - 1] == '\r' || s[end - 1] == '\n')) {
+        --end;
+    }
+    return s.substr(start, end - start);
+}
+
+static std::string to_lower(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return s;
+}
+
+static std::string json_escape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size() + 16);
+    for (char c : s) {
+        if (c == '\\') out += "\\\\";
+        else if (c == '"') out += "\\\"";
+        else if (c == '\n') out += "\\n";
+        else if (c == '\r') out += "\\r";
+        else if (c == '\t') out += "\\t";
+        else out.push_back(c);
+    }
+    return out;
+}
+
+static std::string utc_timestamp() {
+    std::time_t now = std::time(nullptr);
+    std::tm tmBuf{};
+    gmtime_s(&tmBuf, &now);
+    char buf[32];
+    std::strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &tmBuf);
+    return std::string(buf);
+}
+
+static bool dir_exists(const std::string& p) {
+    DWORD attrs = GetFileAttributesA(p.c_str());
+    return (attrs != INVALID_FILE_ATTRIBUTES) && (attrs & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+static bool file_exists(const std::string& p) {
+    DWORD attrs = GetFileAttributesA(p.c_str());
+    return (attrs != INVALID_FILE_ATTRIBUTES) && !(attrs & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+static std::string get_env_str(const char* name) {
+    const char* val = std::getenv(name);
+    return val ? std::string(val) : std::string();
+}
+
+static std::string get_exe_dir() {
+    char buf[MAX_PATH];
+    DWORD len = GetModuleFileNameA(nullptr, buf, MAX_PATH);
+    if (len == 0) return fs::current_path().string();
+    return fs::path(std::string(buf, len)).parent_path().string();
+}
+
+static std::string detect_source_dir() {
+    std::string exeDir = get_exe_dir();
+    std::vector<std::string> candidates = {
+        "H:\\KR-Plugins-Sources",
+        fs::current_path().string(),
+        exeDir
+    };
+    try {
+        fs::path p(exeDir);
+        for (int i = 0; i < 4; ++i) {
+            p = p.parent_path();
+            if (!p.empty()) candidates.push_back(p.string());
+        }
+    } catch (...) {}
+
+    for (const auto& c : candidates) {
+        if (dir_exists(c + "\\kr-compile\\plugin") &&
+            dir_exists(c + "\\orchestrate\\plugin") &&
+            dir_exists(c + "\\kr-blender-studio\\plugin")) {
+            return fs::weakly_canonical(c).string();
+        }
+    }
+    return "H:\\KR-Plugins-Sources";
+}
+
+static std::string detect_default_install_dir() {
+    if (dir_exists("H:\\")) return "H:\\KR-Developer-Studio";
+    return "C:\\KR-Developer-Studio";
+}
+
+static std::string detect_plugins_dir() {
+    std::string home = get_env_str("USERPROFILE");
+    if (!home.empty()) {
+        return home + "\\.gemini\\config\\plugins";
+    }
+    return "";
+}
+
+static std::string detect_blender_python() {
+    std::vector<std::string> direct = {
+        "H:\\Blender\\5.3\\python\\bin\\python.exe",
+        "H:\\Blender\\5.2\\python\\bin\\python.exe",
+        "H:\\Blender\\4.3\\python\\bin\\python.exe",
+        "C:\\Program Files\\Blender Foundation\\Blender 5.3\\5.3\\python\\bin\\python.exe",
+        "C:\\Program Files\\Blender Foundation\\Blender 4.3\\4.3\\python\\bin\\python.exe",
+        "C:\\Program Files\\Blender Foundation\\Blender 4.2\\4.2\\python\\bin\\python.exe"
+    };
+    for (const auto& p : direct) {
+        if (file_exists(p)) return p;
+    }
+    // Scan C:\Program Files\Blender Foundation if present
+    std::string bf = "C:\\Program Files\\Blender Foundation";
+    if (dir_exists(bf)) {
+        try {
+            for (const auto& ver : fs::directory_iterator(bf)) {
+                if (!ver.is_directory()) continue;
+                for (const auto& sub : fs::directory_iterator(ver.path())) {
+                    if (!sub.is_directory()) continue;
+                    std::string py = (sub.path() / "python" / "bin" / "python.exe").string();
+                    if (file_exists(py)) return py;
+                }
+            }
+        } catch (...) {}
+    }
+    return "";
+}
+
+static int32_t parse_components(const std::string& raw) {
+    std::string low = to_lower(trim(raw));
+    if (low == "all" || low == "*") return 7;
+    int32_t mask = 0;
+    std::stringstream ss(low);
+    std::string item;
+    while (std::getline(ss, item, ',')) {
+        item = trim(item);
+        if (item == "kr-compile" || item == "kr" || item == "1") mask |= COMP_KR_COMPILE;
+        else if (item == "orchestrate" || item == "tri-agent-orchestrator" || item == "2") mask |= COMP_ORCHESTRATE;
+        else if (item == "kr-blender-studio" || item == "blender" || item == "3") mask |= COMP_BLENDER_STUDIO;
+        else if (!item.empty()) {
+            std::cerr << "Error: unknown component '" << item << "'." << std::endl;
+            return -1;
+        }
+    }
+    return mask;
+}
+
+static bool write_text_file(const std::string& path, const std::string& content, bool dryRun) {
+    if (dryRun) {
+        std::cout << "  [DRY-RUN] Write file: " << path << " (" << content.size() << " bytes)" << std::endl;
+        return true;
+    }
+    try {
+        fs::path p(path);
+        if (p.has_parent_path()) fs::create_directories(p.parent_path());
+        std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
+        if (!ofs.is_open()) {
+            std::cerr << "Error: cannot open for writing: " << path << std::endl;
+            return false;
+        }
+        ofs.write(content.data(), static_cast<std::streamsize>(content.size()));
+        ofs.close();
+        return ofs.good();
+    } catch (const std::exception& e) {
+        std::cerr << "Error writing " << path << ": " << e.what() << std::endl;
+        return false;
+    }
+}
+
+static bool run_robocopy(const std::string& src, const std::string& dst, bool dryRun) {
+    if (!dir_exists(src)) {
+        std::cerr << "Error: source directory not found: " << src << std::endl;
+        return false;
+    }
+    if (dryRun) {
+        std::cout << "  [DRY-RUN] Copy: " << src << " -> " << dst << std::endl;
+        return true;
+    }
+    try {
+        fs::create_directories(dst);
+    } catch (...) {}
+
+    std::string cmd = "robocopy \"" + src + "\" \"" + dst + "\" /E /MT:8 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul";
+    int rc = std::system(cmd.c_str());
+    if (rc >= 8) {
+        std::cerr << "Error: robocopy failed (exit " << rc << ") for " << src << " -> " << dst << std::endl;
+        return false;
+    }
+    std::cout << "  [OK] Copied: " << dst << std::endl;
+    return true;
+}
+
+static bool rewrite_kr_tool_py_path(const std::string& krToolPath, const std::string& newCompilerHome, bool dryRun) {
+    if (dryRun) {
+        std::cout << "  [DRY-RUN] Rewrite compiler home in: " << krToolPath << " -> " << newCompilerHome << std::endl;
+        return true;
+    }
+    if (!file_exists(krToolPath)) {
+        std::cout << "  [WARN] kr_tool.py not found at " << krToolPath << std::endl;
+        return true;
+    }
+    std::ifstream ifs(krToolPath, std::ios::binary);
+    if (!ifs.is_open()) return false;
+    std::stringstream ss;
+    ss << ifs.rdbuf();
+    std::string text = ss.str();
+    ifs.close();
+
+    // Insert the new install path at the front of the candidates list inside find_compiler_home()
+    const std::string marker = "candidates = [explicit_home, os.environ.get(\"KR_COMPILER_HOME\"),";
+    size_t pos = text.find(marker);
+    if (pos != std::string::npos) {
+        std::string escaped = newCompilerHome;
+        std::string replacement = marker + "\n                  r\"" + escaped + "\",";
+        text.replace(pos, marker.size(), replacement);
+        return write_text_file(krToolPath, text, false);
+    }
+    return true;
+}
+
+static std::string build_blender_mcp_config(const std::string& blenderPython, const std::string& studioDir) {
+    std::string py = blenderPython.empty() ? "python.exe" : blenderPython;
+    std::string mcpPy = studioDir + "\\mcp_server.py";
+    std::string rtTemp = studioDir + "\\runtime\\temp";
+    std::string rtApp = studioDir + "\\runtime\\appdata";
+    std::string rtCache = studioDir + "\\runtime\\pycache";
+    std::string rtLocal = studioDir + "\\runtime\\localappdata";
+
+    std::ostringstream js;
+    js << "{\n"
+       << "  \"mcpServers\": {\n"
+       << "    \"kr-blender\": {\n"
+       << "      \"timeoutSeconds\": 660,\n"
+       << "      \"command\": \"" << json_escape(py) << "\",\n"
+       << "      \"args\": [\n"
+       << "        \"-B\",\n"
+       << "        \"" << json_escape(mcpPy) << "\"\n"
+       << "      ],\n"
+       << "      \"cwd\": \"" << json_escape(studioDir) << "\",\n"
+       << "      \"env\": {\n"
+       << "        \"TMP\": \"" << json_escape(rtTemp) << "\",\n"
+       << "        \"APPDATA\": \"" << json_escape(rtApp) << "\",\n"
+       << "        \"TEMP\": \"" << json_escape(rtTemp) << "\",\n"
+       << "        \"PYTHONPYCACHEPREFIX\": \"" << json_escape(rtCache) << "\",\n"
+       << "        \"LOCALAPPDATA\": \"" << json_escape(rtLocal) << "\"\n"
+       << "      }\n"
+       << "    }\n"
+       << "  }\n"
+       << "}\n";
+    return js.str();
+}
+
+static void print_help() {
+    std::cout
+        << "KR Developer Studio - Offline Installer (v1.0.0)\n"
+        << "Usage:\n"
+        << "  KR-Developer-Studio-Setup.exe [options]\n\n"
+        << "Options:\n"
+        << "  --components <list>     all | kr-compile,orchestrate,kr-blender-studio\n"
+        << "  --install-dir <path>    Target install directory (default: H:\\KR-Developer-Studio)\n"
+        << "  --source-dir <path>     Offline source root (default: H:\\KR-Plugins-Sources)\n"
+        << "  --plugins-dir <path>    Antigravity plugins dir (default: %USERPROFILE%\\.gemini\\config\\plugins)\n"
+        << "  --blender-python <path> Path to Blender's python.exe\n"
+        << "  --dry-run               Simulate copy and config rewrites without modifying disk\n"
+        << "  --check                 Check prerequisites and source packages only\n"
+        << "  --self-test             Run 4-language KR boundary self-test and exit\n"
+        << "  --yes                   Skip interactive confirmation\n"
+        << "  --help, -h              Show this help\n";
+}
+
+static int run_self_test() {
+    int32_t r = rust_installer_probe(4);            // 4*5+11 = 31
+    int32_t g = go_installer_probe(r);              // 31+20 = 51
+    int32_t est = go_estimate_required_mb(7);       // 3726
+    int32_t cnt = rust_count_selected_components(5);// 2
+    int32_t readyAll = python_check_readiness(1, 1, 7);   // 100
+    int32_t readyNoBl = python_check_readiness(1, 0, 7);  // 75
+    int32_t readyNoAg = python_check_readiness(0, 1, 7);  // 0
+    bool validMask = rust_validate_component_mask(7) && !rust_validate_component_mask(0);
+    bool validLen = rust_validate_install_path_len(20) && !rust_validate_install_path_len(1);
+    bool stepOk = go_select_install_step(5, 1) && !go_select_install_step(5, 2) && go_select_install_step(5, 4);
+
+    bool ok = (r == 31) && (g == 51) && (est == 3726) && (cnt == 2) &&
+              (readyAll == 100) && (readyNoBl == 75) && (readyNoAg == 0) &&
+              validMask && validLen && stepOk;
+
+    std::cout << "[RUST]   probe=" << r << " count(5)=" << cnt << " validMask=" << (validMask ? "true" : "false") << "\n";
+    std::cout << "[GO]     probe=" << g << " estMB(all)=" << est << " stepOk=" << (stepOk ? "true" : "false") << "\n";
+    std::cout << "[PYTHON] readiness(1,1,7)=" << readyAll << " readiness(1,0,7)=" << readyNoBl << " readiness(0,1,7)=" << readyNoAg << "\n";
+    std::cout << (ok ? "PASS" : "FAIL") << std::endl;
+    return ok ? 0 : 1;
+}
+
+static void print_check_report(const Options& opt) {
+    bool hasSrcCompile = dir_exists(opt.sourceDir + "\\kr-compile\\project") && dir_exists(opt.sourceDir + "\\kr-compile\\plugin");
+    bool hasSrcOrch = dir_exists(opt.sourceDir + "\\orchestrate\\plugin");
+    bool hasSrcBlender = dir_exists(opt.sourceDir + "\\kr-blender-studio\\project") && dir_exists(opt.sourceDir + "\\kr-blender-studio\\plugin");
+    bool hasAg = !opt.pluginsDir.empty() && dir_exists(opt.pluginsDir);
+    bool hasBlender = !opt.blenderPython.empty() && file_exists(opt.blenderPython);
+    int32_t readiness = python_check_readiness(hasAg ? 1 : 0, hasBlender ? 1 : 0, opt.mask);
+
+    std::cout << "=== KR Developer Studio Prerequisite Check ===\n";
+    std::cout << "Source Root:       " << opt.sourceDir << "\n";
+    std::cout << "  kr-compile:      " << (hasSrcCompile ? "FOUND" : "MISSING") << "\n";
+    std::cout << "  orchestrate:     " << (hasSrcOrch ? "FOUND" : "MISSING") << "\n";
+    std::cout << "  kr-blender:      " << (hasSrcBlender ? "FOUND" : "MISSING") << "\n";
+    std::cout << "Install Target:    " << opt.installDir << "\n";
+    std::cout << "Antigravity Dir:   " << (opt.pluginsDir.empty() ? "(not set)" : opt.pluginsDir)
+              << " [" << (hasAg ? "FOUND" : "MISSING") << "]\n";
+    std::cout << "Blender Python:    " << (opt.blenderPython.empty() ? "(not found)" : opt.blenderPython)
+              << " [" << (hasBlender ? "FOUND" : "MISSING") << "]\n";
+    std::cout << "Estimated Disk:    ~" << go_estimate_required_mb(opt.mask) << " MB\n";
+    std::cout << "Readiness Score:   " << readiness << " / 100\n";
+}
+
+static bool run_interactive_wizard(Options& opt) {
+    std::cout << "========================================================\n";
+    std::cout << "   KR Developer Studio - Offline Installer (v1.0.0)\n";
+    std::cout << "   Compiled with KR Unified Language (C++/Rust/Go/Py)\n";
+    std::cout << "========================================================\n\n";
+
+    std::cout << "Select components to install:\n";
+    std::cout << "  [1] All 3 plugins (kr-compile + orchestrate + kr-blender-studio)\n";
+    std::cout << "  [2] kr-compile only (~3.7 GB)\n";
+    std::cout << "  [3] orchestrate (Tri-Agent Orchestrator) only\n";
+    std::cout << "  [4] kr-blender-studio only (~25 MB)\n";
+    std::cout << "  [5] Custom comma list (e.g. kr-compile,orchestrate)\n";
+    std::cout << "Choice [1]: ";
+    std::string line;
+    std::getline(std::cin, line);
+    line = trim(line);
+    if (line.empty() || line == "1") opt.mask = 7;
+    else if (line == "2") opt.mask = COMP_KR_COMPILE;
+    else if (line == "3") opt.mask = COMP_ORCHESTRATE;
+    else if (line == "4") opt.mask = COMP_BLENDER_STUDIO;
+    else if (line == "5") {
+        std::cout << "Enter components (kr-compile,orchestrate,kr-blender-studio): ";
+        std::getline(std::cin, line);
+        int32_t m = parse_components(line);
+        if (m <= 0) return false;
+        opt.mask = m;
+    } else {
+        std::cerr << "Invalid choice." << std::endl;
+        return false;
+    }
+
+    std::cout << "\nTarget install directory [" << opt.installDir << "]: ";
+    std::getline(std::cin, line);
+    line = trim(line);
+    if (!line.empty()) opt.installDir = line;
+
+    if (go_select_install_step(opt.mask, COMP_BLENDER_STUDIO)) {
+        std::cout << "Blender python.exe [" << (opt.blenderPython.empty() ? "not detected" : opt.blenderPython) << "]: ";
+        std::getline(std::cin, line);
+        line = trim(line);
+        if (!line.empty()) opt.blenderPython = line;
+    }
+
+    std::cout << "\n";
+    print_check_report(opt);
+    std::cout << "\nProceed with installation? [Y/n]: ";
+    std::getline(std::cin, line);
+    line = to_lower(trim(line));
+    if (line == "n" || line == "no") {
+        std::cout << "Installation cancelled.\n";
+        return false;
+    }
+    return true;
+}
+
+static int perform_install(const Options& opt) {
+    if (!rust_validate_component_mask(opt.mask)) {
+        std::cerr << "Error: invalid component selection.\n";
+        return 1;
+    }
+    if (!rust_validate_install_path_len(static_cast<int32_t>(opt.installDir.size()))) {
+        std::cerr << "Error: invalid install path length.\n";
+        return 1;
+    }
+
+    std::cout << "\n=== Starting Installation" << (opt.dryRun ? " (DRY-RUN)" : "") << " ===\n";
+    std::cout << "Components selected: " << rust_count_selected_components(opt.mask)
+              << " (~" << go_estimate_required_mb(opt.mask) << " MB)\n";
+    std::cout << "Target directory:    " << opt.installDir << "\n";
+    std::cout << "Plugins directory:   " << opt.pluginsDir << "\n\n";
+
+    std::vector<std::string> installed;
+
+    // 1. kr-compile
+    if (go_select_install_step(opt.mask, COMP_KR_COMPILE)) {
+        std::cout << "[1] Installing kr-compile ...\n";
+        std::string krTarget = opt.installDir + "\\kr-compile";
+        std::string krPluginTarget = opt.pluginsDir + "\\kr-compile";
+        if (!run_robocopy(opt.sourceDir + "\\kr-compile\\project", krTarget, opt.dryRun)) return 1;
+        if (!run_robocopy(opt.sourceDir + "\\kr-compile\\plugin", krPluginTarget, opt.dryRun)) return 1;
+        if (!rewrite_kr_tool_py_path(krPluginTarget + "\\skills\\kr-compile\\scripts\\kr_tool.py", krTarget, opt.dryRun)) return 1;
+        std::string envBat = "@echo off\r\nset \"KR_COMPILER_HOME=" + krTarget + "\"\r\necho KR_COMPILER_HOME set to %KR_COMPILER_HOME%\r\n";
+        if (!write_text_file(opt.installDir + "\\set-kr-env.bat", envBat, opt.dryRun)) return 1;
+        installed.push_back("kr-compile");
+    }
+
+    // 2. orchestrate (tri-agent-orchestrator)
+    if (go_select_install_step(opt.mask, COMP_ORCHESTRATE)) {
+        std::cout << "[2] Installing orchestrate (tri-agent-orchestrator) ...\n";
+        std::string orchPluginTarget = opt.pluginsDir + "\\tri-agent-orchestrator";
+        if (!run_robocopy(opt.sourceDir + "\\orchestrate\\plugin", orchPluginTarget, opt.dryRun)) return 1;
+        std::string orchCmd = "@echo off\r\npython \"" + orchPluginTarget + "\\skills\\orchestrate\\scripts\\orchestrator.py\" %*\r\n";
+        if (!write_text_file(opt.installDir + "\\orchestrate\\orchestrator.cmd", orchCmd, opt.dryRun)) return 1;
+        installed.push_back("orchestrate");
+    }
+
+    // 3. kr-blender-studio
+    if (go_select_install_step(opt.mask, COMP_BLENDER_STUDIO)) {
+        std::cout << "[3] Installing kr-blender-studio ...\n";
+        std::string blTarget = opt.installDir + "\\kr-blender-studio";
+        std::string blPluginTarget = opt.pluginsDir + "\\kr-blender-studio";
+        if (!run_robocopy(opt.sourceDir + "\\kr-blender-studio\\project", blTarget, opt.dryRun)) return 1;
+        if (!run_robocopy(opt.sourceDir + "\\kr-blender-studio\\plugin", blPluginTarget, opt.dryRun)) return 1;
+        std::string mcpJson = build_blender_mcp_config(opt.blenderPython, blTarget);
+        if (!write_text_file(blPluginTarget + "\\mcp_config.json", mcpJson, opt.dryRun)) return 1;
+        installed.push_back("kr-blender-studio");
+    }
+
+    // Write install manifest
+    std::ostringstream man;
+    man << "{\n"
+        << "  \"name\": \"KR Developer Studio\",\n"
+        << "  \"version\": \"1.0.0\",\n"
+        << "  \"installed_at\": \"" << utc_timestamp() << "\",\n"
+        << "  \"source_dir\": \"" << json_escape(opt.sourceDir) << "\",\n"
+        << "  \"install_dir\": \"" << json_escape(opt.installDir) << "\",\n"
+        << "  \"plugins_dir\": \"" << json_escape(opt.pluginsDir) << "\",\n"
+        << "  \"blender_python\": \"" << json_escape(opt.blenderPython) << "\",\n"
+        << "  \"components\": [";
+    for (size_t i = 0; i < installed.size(); ++i) {
+        if (i > 0) man << ", ";
+        man << "\"" << installed[i] << "\"";
+    }
+    man << "]\n}\n";
+    if (!write_text_file(opt.installDir + "\\install-manifest.json", man.str(), opt.dryRun)) return 1;
+
+    std::cout << "\n=== Installation " << (opt.dryRun ? "Dry-Run " : "") << "Complete ===\n";
+    std::cout << "Installed components: " << installed.size() << "\n";
+    std::cout << "Restart Antigravity if newly added plugins are not yet listed.\n";
+    return 0;
+}
+
+static bool parse_args(int argc, char* argv[], Options& opt) {
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--help" || a == "-h") {
+            opt.showHelp = true;
+            opt.interactive = false;
+        } else if (a == "--self-test") {
+            opt.selfTest = true;
+            opt.interactive = false;
+        } else if (a == "--check") {
+            opt.checkOnly = true;
+            opt.interactive = false;
+        } else if (a == "--dry-run") {
+            opt.dryRun = true;
+            opt.interactive = false;
+        } else if (a == "--yes" || a == "-y") {
+            opt.yes = true;
+            opt.interactive = false;
+        } else if (a == "--components" && i + 1 < argc) {
+            int32_t m = parse_components(argv[++i]);
+            if (m <= 0) return false;
+            opt.mask = m;
+            opt.interactive = false;
+        } else if (a == "--install-dir" && i + 1 < argc) {
+            opt.installDir = argv[++i];
+        } else if (a == "--source-dir" && i + 1 < argc) {
+            opt.sourceDir = argv[++i];
+        } else if (a == "--plugins-dir" && i + 1 < argc) {
+            opt.pluginsDir = argv[++i];
+        } else if (a == "--blender-python" && i + 1 < argc) {
+            opt.blenderPython = argv[++i];
+        } else {
+            std::cerr << "Error: unknown or incomplete option '" << a << "'. Use --help.\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace krs
+
+int main(int argc, char* argv[]) {
+    try {
+        krs::Options opt;
+        opt.sourceDir = krs::detect_source_dir();
+        opt.installDir = krs::detect_default_install_dir();
+        opt.pluginsDir = krs::detect_plugins_dir();
+        opt.blenderPython = krs::detect_blender_python();
+
+        if (!krs::parse_args(argc, argv, opt)) return 1;
+        if (opt.showHelp) {
+            krs::print_help();
+            return 0;
+        }
+        if (opt.selfTest) {
+            return krs::run_self_test();
+        }
+        if (opt.checkOnly) {
+            krs::print_check_report(opt);
+            return 0;
+        }
+        if (opt.interactive) {
+            if (!krs::run_interactive_wizard(opt)) return 0;
+        }
+        return krs::perform_install(opt);
+    } catch (const std::exception& e) {
+        std::cerr << "Fatal installer error: " << e.what() << std::endl;
+        return 1;
+    } catch (...) {
+        std::cerr << "Fatal installer error: unknown exception." << std::endl;
+        return 1;
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "kr-blender": {
+      "command": "H:\\Blender\\4.3\\python\\bin\\python.exe",
+      "args": ["-B", "H:\\KR-Blender-Studio\\mcp_server.py"],
+      "cwd": "H:\\KR-Blender-Studio",
+      "timeoutSeconds": 660
+    }
+  }
+}

@@ -1,0 +1,16 @@
+* text=auto
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.kr text eol=lf
+*.krproject text eol=lf
+*.json text eol=lf
+*.cff text eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.glb binary
+*.blend binary

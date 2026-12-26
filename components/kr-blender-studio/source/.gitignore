@@ -1,0 +1,9 @@
+bin/
+runtime/
+runtime.json
+test-projects/
+projects/
+.agents/
+plugin/mcp_config.json
+__pycache__/
+*.pyc
