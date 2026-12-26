@@ -15,7 +15,8 @@ from typing import Any
 
 def home() -> Path:
     configured = None
-    config = Path(__file__).resolve().parents[2] / "mre_axioma.config.json"
+    # scripts/ -> mre-axioma/ -> skills/ -> plugin/
+    config = Path(__file__).resolve().parents[3] / "mre_axioma.config.json"
     if config.is_file():
         configured = (read_json(config) or {}).get("axioma_home")
     root = Path(os.environ.get("MRE_AXIOMA_HOME") or configured or r"D:\MRE_AXIOMA_PORTABLE").resolve()
