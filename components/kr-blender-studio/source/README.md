@@ -35,7 +35,7 @@ Antigravity (JSON-RPC/MCP stdio) → mcp_server.py (stdlib, Validierung, Seriali
 Ein Projekt besitzt scene.blend, geschrieben über einen temporären Blender-Save und atomaren Dateiaustausch. Projekte werden durch einen einfachen Ordner-Lock vor gleichzeitigen MCP-Jobs geschützt. Bei abruptem Serverabbruch kann ein stale .lock verbleiben; nur nach Prüfung, dass kein Job mehr läuft, manuell löschen. Keine Netzwerkserver, keine freie Python-Ausführung per MCP, keine beliebigen Pfade durch Toolargumente. Der lokale Benutzer vertraut dem installierten Blender und dem Projektordner; dies ist keine Sandbox gegen manipulative lokale Prozesse oder bösartige .blend-Dateien. Kein Import fremder Blend-Dateien als Tool.
 Blender-Konfiguration, Joblogs und temporäre Dateien bleiben lokal. Blender-Python und Prozess-IPC sind hier technisch begründet; C++ enthält die native Prozesssteuerung. Anstelle einer ständig laufenden Named-Pipe-Verbindung wird die robuste transaktionale Dateischnittstelle verwendet. Jedes Tool startet Blender neu; dafür keine persistente Hintergrundinstanz und kein dauerhaft offenes IPC-Netzwerk.
 
-## Werkzeuge (43)
+## Werkzeuge (46)
 - new_scene / save_project: neue Szene, persistenter nativer Projektpfad
 - import_asset / inspect_asset / normalize_asset: lokaler OBJ-, GLB- oder glTF-Import sowie nachvollziehbare Asset-Inventur und Transform-/Ursprungs-Normalisierung
 - import_pbr_textures: lokale PBR-Texturzuweisung aus einem absoluten Verzeichnis (Base Color, Normal, Roughness, Metallic, AO, Emission)
@@ -51,6 +51,7 @@ Blender-Konfiguration, Joblogs und temporäre Dateien bleiben lokal. Blender-Pyt
 - configure_animation_states / set_animation_state / list_animations / audit_animation: expliziter Zustandsautomat sowie Bibliotheks- und Loop-/Root-Motion-/Fußdrift-Prüfung
 - save_pose / apply_pose / list_poses: szenelokale Pose-/Animationsbibliothek mit optionalen Keyframes
 - create_terrain: deterministische Gitterlandschaft
+- list_studio_presets / create_country_studio / inspect_studio: acht lokale, länderspezifisch inspirierte Präsentationsstudios mit Character- und Genre-Anpassung
 - setup_scene: Kamera, 3 Lichtquellen, Weltlicht, FPS
 - inspect_scene / validate_mesh: Szeneninventar, Topologie und Gewichtungsabdeckung
 - quality_audit: Topologie-, UV-, Material-, Gewichtungs- und Dreiecksbudget-Prüfung für Mobile, Desktop oder Cinematic
@@ -58,7 +59,7 @@ Blender-Konfiguration, Joblogs und temporäre Dateien bleiben lokal. Blender-Pyt
 - export_asset: GLB, FBX, OBJ, STL, USD (formatabhängig, nicht jedes Format bewahrt Rig/Animation)
 
 Positionen in Blender-Einheiten, Rotationen in Grad. Blender-Rendering nutzt CPU-Cycles, 4 Threads, 12 Samples, 128–1024 px; auf deiner Vega-GPU wird kein ungetesteter HIP-Support vorausgesetzt. Vorschauen sind auf Qualitätssichtung ausgelegt, nicht finale Produktionsrenderings.
-Die visuelle Qualität bewertet der Antigravity-Agent anhand des MCP-Bildes; Blender liefert zusätzlich Topologiemessungen, profilbasierte Qualitätsberichte und Bewegungs-Audits. IK-Fußziele und NLA-Übergänge sind enthalten, aber keine automatische Retopologie, UV-Überlappungsprüfung, Selbstüberschneidungsanalyse oder Motion-Capture. Der Demo-Walkcycle hat keine physikalische Fußkontakt-/IK-Korrektur. Das Addon ist bewusst klein; die vollständigen 43 Tools liegen im MCP.
+Die visuelle Qualität bewertet der Antigravity-Agent anhand des MCP-Bildes; Blender liefert zusätzlich Topologiemessungen, profilbasierte Qualitätsberichte und Bewegungs-Audits. Acht austauschbare Länder-Studio-Presets erzeugen lokale Präsentationsumgebungen, nicht fotorealistische Rekonstruktionen bestimmter Orte. IK-Fußziele und NLA-Übergänge sind enthalten, aber keine automatische Retopologie, UV-Überlappungsprüfung, Selbstüberschneidungsanalyse oder Motion-Capture. Der Demo-Walkcycle hat keine physikalische Fußkontakt-/IK-Korrektur. Das Addon ist bewusst klein; die vollständigen 46 Tools liegen im MCP.
 
 `auto_weight` nutzt standardmäßig Heat Weights. Bei unvollständiger Gewichtung berechnet es die Gewichte auf einer temporären, bei 0,0005 geschweißten Proxy-Kopie und überträgt ausschließlich Vertex Groups über die nächstgelegene Flächeninterpolation zurück auf das Original. Dadurch bleiben UVs, Materialien und Originaltopologie erhalten. Scheitert auch dieser Weg, folgt Blender Envelope Weighting. Der Rückgabewert dokumentiert verwendete Methode und verworfene Versuche. Das ist eine robuste Fallback-Kette, keine Garantie für korrekte Deformation beliebiger KI-Geometrie oder eines unpassenden Rigs; vor Export sind Sichtprüfung und Animation-Audit erforderlich.
 

@@ -1,4 +1,4 @@
-# KR Blender Studio 1.2.1
+# KR Blender Studio 1.3.0
 Local Blender MCP tool plugin. Install from the top-level INSTALL.ps1 to generate the machine-specific mcp_config.json. The installed plugin uses the H: portable runtime and native C++20 bridge. Use the bundled kr-blender-studio skill for an asset-production workflow.
 
 `import_asset` imports a local absolute `.obj`, `.glb` or `.gltf` file into an
@@ -32,3 +32,11 @@ accepted method and records rejected attempts. This improves recovery from
 common imported-asset topology failures, but cannot prove that arbitrary mesh
 topology or an anatomically unsuitable rig will deform correctly; inspect and
 audit the final result.
+
+`list_studio_presets` lists eight local presentation environments:
+Germany, Japan, Egypt, Brazil, India, Norway, Mexico and Morocco.
+`create_country_studio` generates a country-inspired, abstract architectural
+studio around an optional character and accepts `neutral`, `science_fiction`,
+`fantasy`, `historical` or `contemporary` genre direction. It replaces only the
+previous generated country studio, never the character. Use `inspect_studio`
+to verify the active preset before rendering.

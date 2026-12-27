@@ -235,6 +235,79 @@ def bounds():
     low=Vector(tuple(min(p[i] for p in pts) for i in range(3))); high=Vector(tuple(max(p[i] for p in pts) for i in range(3)))
     return (low+high)*.5,max((high-low).length, .2)
 def aim(o,target): o.rotation_euler=(Vector(target)-o.location).to_track_quat("-Z","Y").to_euler()
+STUDIO_PRESETS={
+    "germany":{"label":"Bauhaus geometry","palette":[(.08,.09,.11,1),(.82,.12,.08,1),(.95,.75,.08,1)],"note":"clean geometric planes, restrained industrial presentation"},
+    "japan":{"label":"Minimal wood and paper","palette":[(.11,.07,.04,1),(.82,.72,.52,1),(.66,.09,.05,1)],"note":"calm framed panels and warm paper-like planes"},
+    "egypt":{"label":"Sandstone portal","palette":[(.43,.23,.09,1),(.82,.57,.23,1),(.08,.28,.30,1)],"note":"abstract sandstone columns and a monumental sun-disc backdrop"},
+    "brazil":{"label":"Tropical modernism","palette":[(.04,.25,.16,1),(.06,.48,.42,1),(.93,.31,.16,1)],"note":"curved color planes and botanical abstract forms"},
+    "india":{"label":"Jewel-toned arch","palette":[(.18,.04,.22,1),(.84,.34,.08,1),(.05,.42,.37,1)],"note":"abstract layered arch and jewel-color illumination"},
+    "norway":{"label":"Nordic slate gallery","palette":[(.12,.18,.23,1),(.52,.67,.72,1),(.82,.86,.84,1)],"note":"cool slate planes, pale light and vertical fjord-like forms"},
+    "mexico":{"label":"Terracotta courtyard","palette":[(.48,.12,.06,1),(.87,.35,.08,1),(.04,.38,.48,1)],"note":"warm stepped walls and lively geometric color tiles"},
+    "morocco":{"label":"Mosaic arch gallery","palette":[(.05,.25,.31,1),(.75,.49,.12,1),(.72,.12,.18,1)],"note":"layered horseshoe-inspired arches and geometric mosaic planes"}}
+def studio_bounds(character):
+    if character:
+        o=get(character); points=[o.matrix_world@Vector(c) for c in o.bound_box]
+        low=Vector(tuple(min(p[i] for p in points) for i in range(3))); high=Vector(tuple(max(p[i] for p in points) for i in range(3)))
+        return (low+high)*.5,max((high-low).length,.8)
+    return bounds()
+def studio_material(country,index,color,genre):
+    name=f"KR Studio {country} {index}"; m=bpy.data.materials.get(name) or material(name,color,metallic=.12 if genre=="science_fiction" else 0,roughness=.32)
+    if genre=="science_fiction":
+        p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Emission Color"].default_value=color; p.inputs["Emission Strength"].default_value=.25
+    return m
+def studio_primitive(kind,name,location,scale,mat,rotation=None):
+    if kind=="cylinder": bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=1,depth=2,location=location)
+    elif kind=="sphere": bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,location=location)
+    else: bpy.ops.mesh.primitive_cube_add(location=location)
+    o=bpy.context.object; o.name=name; o.scale=scale
+    if rotation: o.rotation_euler=rotation
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(mat); o["kr_country_studio"]=True
+    return o
+def clear_country_studio():
+    for o in list(bpy.context.scene.objects):
+        if o.get("kr_country_studio"): bpy.data.objects.remove(o,do_unlink=True)
+def create_country_studio(a):
+    country=a["country"]; preset=STUDIO_PRESETS[country]; genre=a.get("genre","neutral"); center,size=studio_bounds(a.get("character")); scale=a.get("scale",1.0)*max(size,1.2); clear_country_studio()
+    mats=[studio_material(country,i,color,genre) for i,color in enumerate(preset["palette"])]
+    made=[]
+    def add(kind,suffix,pos,dims,mat=0,rot=None):
+        made.append(studio_primitive(kind,f"KR Studio {country} {suffix}",center+Vector(pos)*scale,Vector(dims)*scale,mats[mat],rot))
+    add("cube","Floor",(0,0,-.08),(2.8,2.4,.08)); add("cube","Backdrop",(0,1.8,1.45),(2.8,.12,1.5),1)
+    if country=="germany":
+        add("cube","RedPanel",(-1.65,1.55,1.2),(.38,.08,1.15),1); add("sphere","YellowDisc",(1.35,1.48,1.7),(.42,.12,.42),2); add("cube","BlackFrame",(0,1.5,2.55),(2.0,.08,.08))
+    elif country=="japan":
+        for x in (-1.5,-.5,.5,1.5): add("cube",f"Frame{x}",(x,1.58,1.35),(.035,.08,1.2))
+        for z in (.55,1.3,2.05): add("cube",f"Rail{z}",(0,1.56,z),(2.0,.08,.025))
+        add("sphere","Sun",(1.3,1.45,1.75),(.38,.08,.38),2)
+    elif country=="egypt":
+        for x in (-1.55,1.55): add("cylinder",f"Column{x}",(x,1.35,1.05),(.26,.26,1.05),1)
+        add("sphere","SunDisc",(0,1.35,2.1),(.52,.12,.52),2)
+    elif country=="brazil":
+        for x,z,sign in ((-1.6,.8,-1),(1.6,1.2,1),(-1.25,2.0,1)):
+            add("sphere",f"Leaf{x}",(x,1.45,z),(.32,.08,.8),1,(0,sign*.55,sign*.35))
+        add("cube","ColorArc",(0,1.45,2.3),(1.7,.1,.12),2)
+    elif country=="india":
+        for x in (-1.45,1.45): add("cylinder",f"Pillar{x}",(x,1.42,1.05),(.22,.22,1.05),1)
+        add("sphere","ArchCrown",(0,1.4,2.15),(.8,.12,.5),1); add("cube","JewelPanel",(0,1.35,1.2),(.8,.08,.75),2)
+    elif country=="norway":
+        for x,h in ((-1.65,1.1),(-.95,1.7),(1.1,1.5),(1.75,.9)): add("cube",f"Slate{x}",(x,1.4,h*.5),(.25,.14,h*.5),0)
+        add("cube","IceLine",(0,1.35,2.2),(2.1,.07,.05),1)
+    elif country=="mexico":
+        for i in range(4): add("cube",f"Step{i}",(0,1.45,.12+i*.22),(2.0-i*.32,.4,.11),1 if i%2 else 0)
+        for x in (-1.65,-1.1,1.1,1.65): add("cube",f"Tile{x}",(x,1.32,1.9),(.18,.06,.18),2)
+    else:
+        for x in (-1.45,1.45): add("cylinder",f"ArchPillar{x}",(x,1.38,1.05),(.22,.22,1.05),1)
+        add("sphere","Arch",(0,1.35,2.05),(.9,.12,.6),1); add("cube","Mosaic",(0,1.3,1.1),(1.0,.06,.6),2)
+    if genre=="science_fiction":
+        for x in (-2.15,2.15): add("cube",f"LightStrip{x}",(x,1.3,1.4),(.035,.06,1.3),2)
+    elif genre=="fantasy":
+        for x in (-1.9,1.9): add("sphere",f"Lantern{x}",(x,.7,1.1),(.12,.12,.12),2)
+    bpy.context.scene["kr_country_studio"]=json.dumps({"country":country,"genre":genre,"character":a.get("character"),"label":preset["label"]})
+    return {"country":country,"genre":genre,"character":a.get("character"),"style":preset["label"],"note":preset["note"],"objects":[o.name for o in made],"scale":round(scale,4)}
+def list_studio_presets(): return {country:{"style":value["label"],"note":value["note"]} for country,value in STUDIO_PRESETS.items()}
+def inspect_studio():
+    raw=bpy.context.scene.get("kr_country_studio")
+    return {"active":json.loads(raw) if raw else None,"objects":[o.name for o in bpy.context.scene.objects if o.get("kr_country_studio")]}
 def scene_setup(a):
     sc=bpy.context.scene; center,size=bounds(); center=Vector(a.get("target",center)); dist=a.get("distance",size*2)
     view={"front":(0,-1,.12),"rear":(0,1,.12),"side":(1,0,.12),"top":(0,-.001,1),"three_quarter":(1,-1,.65)}[a.get("view","three_quarter")]
@@ -499,6 +572,9 @@ def execute(tool,a,out):
         v=[((x/(n-1)-.5)*size,(y/(n-1)-.5)*size,h*sum(math.sin((x+y*.6)*2**k/n*math.tau+phases[k])*math.cos(y*2**k/n*math.tau)/(2**(k+1)) for k in range(4))) for y in range(n) for x in range(n)]
         f=[(y*n+x,y*n+x+1,(y+1)*n+x+1,(y+1)*n+x) for y in range(n-1) for x in range(n-1)]
         mesh(a["name"],v,f)
+    elif tool=="list_studio_presets": return list_studio_presets()
+    elif tool=="create_country_studio": return create_country_studio(a)
+    elif tool=="inspect_studio": return inspect_studio()
     elif tool=="mesh_modifier":
         o=get(a["object"],"MESH"); active(o); k=a["kind"]; m=o.modifiers.new("KR "+k,k); val=a.get("amount",.2)
         if k=="SUBSURF": m.levels=max(1,min(3,round(val))); m.render_levels=m.levels

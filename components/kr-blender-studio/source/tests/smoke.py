@@ -23,7 +23,7 @@ def tool(op,fail=False,**kw):
 try:
     assert rpc("initialize",{"protocolVersion":"2025-06-18","clientInfo":{"name":"test","version":"1"},"capabilities":{}})["protocolVersion"]=="2025-06-18"
     proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n'); proc.stdin.flush()
-    names={x["name"] for x in rpc("tools/list")["tools"]}; required={"import_asset","import_pbr_textures","normalize_asset","inspect_asset","ensure_uv","generate_lod","bake_texture","retarget_animation","save_pose","apply_pose","list_poses","quality_audit","generate_idle","generate_walk","generate_run","generate_jump","generate_fly","generate_turn","generate_emote","setup_foot_ik","blend_animations","configure_animation_states","set_animation_state","list_animations","audit_animation"}; assert len(names)==43 and required<=names,names
+    names={x["name"] for x in rpc("tools/list")["tools"]}; required={"import_asset","import_pbr_textures","normalize_asset","inspect_asset","ensure_uv","generate_lod","bake_texture","retarget_animation","save_pose","apply_pose","list_poses","quality_audit","generate_idle","generate_walk","generate_run","generate_jump","generate_fly","generate_turn","generate_emote","setup_foot_ik","blend_animations","configure_animation_states","set_animation_state","list_animations","audit_animation","list_studio_presets","create_country_studio","inspect_studio"}; assert len(names)==46 and required<=names,names
     assert rpc("ping")=={}
     tool("new_scene",fail=True,unexpected=1)
     if not args.protocol_only:
@@ -64,6 +64,10 @@ try:
         poses=tool("list_poses",armature="Hero_Rig")["result"]; assert poses["poses"][0]["name"]=="smoke_pose",poses
         tool("apply_pose",armature="Hero_Rig",pose="smoke_pose",frame=25)
         tool("create_terrain",name="Ground",size=5,height=.1,resolution=16,seed=42)
+        presets=tool("list_studio_presets")["result"]; assert {"germany","japan","egypt","brazil","india","norway","mexico","morocco"}<=set(presets),presets
+        german=tool("create_country_studio",country="germany",character="Hero",genre="science_fiction",scale=1)["result"]; assert german["country"]=="germany" and german["objects"],german
+        japanese=tool("create_country_studio",country="japan",character="Hero",genre="fantasy",scale=1)["result"]; assert japanese["country"]=="japan" and japanese["objects"],japanese
+        studio=tool("inspect_studio")["result"]; assert studio["active"]["country"]=="japan" and studio["active"]["character"]=="Hero",studio
         tool("setup_scene")
         data=tool("inspect_scene"); assert any(o["name"]=="Hero_Rig" and len(o["bones"])==13 for o in data["result"]["objects"])
         preview=tool("render_preview",resolution=128,view="three_quarter",frame=7)
