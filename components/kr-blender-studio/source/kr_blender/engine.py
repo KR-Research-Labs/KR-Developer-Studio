@@ -17,6 +17,20 @@ def mesh(n,v,f):
     unique(n); m=bpy.data.meshes.new(n); m.from_pydata(v,[],f)
     if m.validate(verbose=False): raise ValueError("Invalid mesh data")
     m.update(); o=bpy.data.objects.new(n,m); bpy.context.scene.collection.objects.link(o); return o
+def import_asset(a):
+    raw=Path(a["path"])
+    if not raw.is_absolute(): raise ValueError("Import path must be absolute")
+    if raw.is_symlink(): raise ValueError("Import symlinks are not supported")
+    source=raw.resolve()
+    if not source.is_file(): raise ValueError(f"Import file missing: {source}")
+    suffix=source.suffix.lower()
+    if suffix not in (".obj",".glb",".gltf"): raise ValueError("Supported import formats: OBJ, GLB, glTF")
+    before={o.as_pointer() for o in bpy.context.scene.objects}
+    if suffix==".obj": bpy.ops.wm.obj_import(filepath=str(source))
+    else: bpy.ops.import_scene.gltf(filepath=str(source))
+    imported=[o for o in bpy.context.scene.objects if o.as_pointer() not in before]
+    if not imported: raise RuntimeError("Import created no scene objects")
+    return {"source":str(source),"format":suffix[1:],"objects":[{"name":o.name,"type":o.type,**({"vertices":len(o.data.vertices),"faces":len(o.data.polygons)} if o.type=="MESH" else {}),**({"bones":len(o.data.bones)} if o.type=="ARMATURE" else {})} for o in imported]}
 def transform(o,a):
     for k in ("location","scale"):
         if k in a: setattr(o,k,a[k])
@@ -134,6 +148,7 @@ def execute(tool,a,out):
     validate(a,reg[tool][1]); sc=bpy.context.scene; out=Path(out)
     if tool=="new_scene":
         bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+    elif tool=="import_asset": return import_asset(a)
     elif tool=="create_mesh":
         n=a["name"]; unique(n); k=a["kind"]
         if k=="custom":

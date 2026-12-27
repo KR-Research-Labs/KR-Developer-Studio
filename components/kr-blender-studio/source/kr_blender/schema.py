@@ -14,6 +14,7 @@ reg={}
 def add(n,desc,props,req=(),write=False):
     reg[n]=(desc,obj({"project":project,**props},["project",*req]),write)
 add("new_scene","Create an empty project (fails if it exists).",{},write=True)
+add("import_asset","Import a local OBJ, GLB or glTF asset into the project scene.",{"path":S(minLength=3,maxLength=260)},["path"],True)
 add("create_mesh","Create primitive or custom vertex/face mesh.",{"name":name,"kind":enum("cube","sphere","cylinder","cone","plane","torus","custom"),"location":vec(),"scale":vec(3,.001,100),"rotation":vec(),"vertices":arr(vec(),3,50000),"faces":arr(arr(I(minimum=0,maximum=49999),3,64),1,50000)},["name","kind"],True)
 add("transform_object","Set position, Euler degrees and scale.",{"name":name,"location":vec(),"rotation":vec(),"scale":vec(3,.001,100)},["name"],True)
 add("create_material","Create and assign a procedural PBR material.",{"name":name,"object":name,"color":vec(4,0,1),"metallic":N(minimum=0,maximum=1),"roughness":N(minimum=0,maximum=1),"texture":enum("solid","noise","checker")},["name","object","color"],True)

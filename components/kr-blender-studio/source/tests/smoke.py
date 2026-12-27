@@ -23,7 +23,7 @@ def tool(op,fail=False,**kw):
 try:
     assert rpc("initialize",{"protocolVersion":"2025-06-18","clientInfo":{"name":"test","version":"1"},"capabilities":{}})["protocolVersion"]=="2025-06-18"
     proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n'); proc.stdin.flush()
-    names={x["name"] for x in rpc("tools/list")["tools"]}; assert len(names)==18,names
+    names={x["name"] for x in rpc("tools/list")["tools"]}; assert len(names)==19 and "import_asset" in names,names
     assert rpc("ping")=={}
     tool("new_scene",fail=True,unexpected=1)
     if not args.protocol_only:
@@ -46,12 +46,18 @@ try:
         tool("render_preview",resolution=128,view="three_quarter",frame=7)
         if args.animation_render:
             d=tool("render_animation",start=1,end=2,resolution=128); assert len(d["result"]["frames"])==2
+        imported_glb=None
         for fmt in data["result"]["export_formats"]:
             d=tool("export_asset",format=fmt); f=Path(d["result"]["export"]); assert f.stat().st_size>0
-            if fmt=="glb": assert f.read_bytes()[:4]==b"glTF"
+            if fmt=="glb": assert f.read_bytes()[:4]==b"glTF"; imported_glb=f
         if "usd" not in data["result"]["export_formats"]:
             tool("export_asset",format="usd",fail=True); print("SKIP USD actual export: Blender build lacks USD",flush=True)
         s=tool("save_project"); assert Path(s["result"]["scene"]).is_file()
+        assert imported_glb is not None
+        project="import_"+uuid.uuid4().hex[:8]
+        tool("new_scene")
+        imported=tool("import_asset",path=str(imported_glb))["result"]
+        assert imported["format"]=="glb" and imported["objects"],imported
 finally:
     proc.stdin.close(); proc.wait(timeout=10)
 print("PASS suite")
