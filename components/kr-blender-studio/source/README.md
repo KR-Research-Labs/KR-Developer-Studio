@@ -35,7 +35,7 @@ Antigravity (JSON-RPC/MCP stdio) → mcp_server.py (stdlib, Validierung, Seriali
 Ein Projekt besitzt scene.blend, geschrieben über einen temporären Blender-Save und atomaren Dateiaustausch. Projekte werden durch einen einfachen Ordner-Lock vor gleichzeitigen MCP-Jobs geschützt. Bei abruptem Serverabbruch kann ein stale .lock verbleiben; nur nach Prüfung, dass kein Job mehr läuft, manuell löschen. Keine Netzwerkserver, keine freie Python-Ausführung per MCP, keine beliebigen Pfade durch Toolargumente. Der lokale Benutzer vertraut dem installierten Blender und dem Projektordner; dies ist keine Sandbox gegen manipulative lokale Prozesse oder bösartige .blend-Dateien. Kein Import fremder Blend-Dateien als Tool.
 Blender-Konfiguration, Joblogs und temporäre Dateien bleiben lokal. Blender-Python und Prozess-IPC sind hier technisch begründet; C++ enthält die native Prozesssteuerung. Anstelle einer ständig laufenden Named-Pipe-Verbindung wird die robuste transaktionale Dateischnittstelle verwendet. Jedes Tool startet Blender neu; dafür keine persistente Hintergrundinstanz und kein dauerhaft offenes IPC-Netzwerk.
 
-## Werkzeuge (30)
+## Werkzeuge (43)
 - new_scene / save_project: neue Szene, persistenter nativer Projektpfad
 - import_asset / inspect_asset / normalize_asset: lokaler OBJ-, GLB- oder glTF-Import sowie nachvollziehbare Asset-Inventur und Transform-/Ursprungs-Normalisierung
 - import_pbr_textures: lokale PBR-Texturzuweisung aus einem absoluten Verzeichnis (Base Color, Normal, Roughness, Metallic, AO, Emission)
@@ -46,6 +46,9 @@ Blender-Konfiguration, Joblogs und temporäre Dateien bleiben lokal. Blender-Pyt
 - create_character: stilisierte segmentierte 13-Knochen-Figur mit deterministischen Gewichten (kein hochrealistischer organischer Sculpt)
 - create_armature / auto_weight: eigene Knochensysteme und Blender-Autogewichtung
 - create_animation / walk_cycle / retarget_animation: Objekt-/Bone-Keyframes, prozeduraler In-place-Zyklus und abgetastetes Retargeting zwischen kompatiblen Rigs
+- generate_idle / generate_walk / generate_run / generate_jump / generate_fly / generate_turn / generate_emote: benannte native Actions für grundlegende Charakterbewegungen und Gesten
+- setup_foot_ik / blend_animations: lokale IK-Fußziele und Blender-NLA-Übergänge zwischen gespeicherten Actions
+- configure_animation_states / set_animation_state / list_animations / audit_animation: expliziter Zustandsautomat sowie Bibliotheks- und Loop-/Root-Motion-/Fußdrift-Prüfung
 - save_pose / apply_pose / list_poses: szenelokale Pose-/Animationsbibliothek mit optionalen Keyframes
 - create_terrain: deterministische Gitterlandschaft
 - setup_scene: Kamera, 3 Lichtquellen, Weltlicht, FPS
@@ -55,7 +58,7 @@ Blender-Konfiguration, Joblogs und temporäre Dateien bleiben lokal. Blender-Pyt
 - export_asset: GLB, FBX, OBJ, STL, USD (formatabhängig, nicht jedes Format bewahrt Rig/Animation)
 
 Positionen in Blender-Einheiten, Rotationen in Grad. Blender-Rendering nutzt CPU-Cycles, 4 Threads, 12 Samples, 128–1024 px; auf deiner Vega-GPU wird kein ungetesteter HIP-Support vorausgesetzt. Vorschauen sind auf Qualitätssichtung ausgelegt, nicht finale Produktionsrenderings.
-Die visuelle Qualität bewertet der Antigravity-Agent anhand des MCP-Bildes; Blender liefert zusätzlich Topologiemessungen und profilbasierte Qualitätsberichte. Kein autonomes visuelles Bewertungsmodell enthalten. Keine automatische Retopologie, UV-Überlappungsprüfung, Selbstüberschneidungsanalyse, IK oder Motion-Capture. Der Demo-Walkcycle hat keine Fußkontakt-/IK-Korrektur. Das Addon ist bewusst klein; die vollständigen 30 Tools liegen im MCP.
+Die visuelle Qualität bewertet der Antigravity-Agent anhand des MCP-Bildes; Blender liefert zusätzlich Topologiemessungen, profilbasierte Qualitätsberichte und Bewegungs-Audits. IK-Fußziele und NLA-Übergänge sind enthalten, aber keine automatische Retopologie, UV-Überlappungsprüfung, Selbstüberschneidungsanalyse oder Motion-Capture. Der Demo-Walkcycle hat keine physikalische Fußkontakt-/IK-Korrektur. Das Addon ist bewusst klein; die vollständigen 43 Tools liegen im MCP.
 
 ## Reproduzierbarkeit
 Linux-Test: `./BUILD_LINUX.sh && python3 -B tests/smoke.py --animation-render` (Blender 4.3.2, g++ 14+, Python 3.10+). Windows: TEST.ps1. Die Suite benutzt jedes Tool über einen echten stdio-MCP-Client, prüft erwartete Fehler, tatsächliche Dateien, PNG-Header, Rig und Vertexgewichte. Testprojektnamen sind zufällig, Terrain-Seed fest. Testausgaben und Logs liegen unter projects bzw. test-projects. Siehe docs/TEST_REPORT.md für den tatsächlich ausgeführten Stand.

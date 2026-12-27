@@ -23,7 +23,7 @@ def tool(op,fail=False,**kw):
 try:
     assert rpc("initialize",{"protocolVersion":"2025-06-18","clientInfo":{"name":"test","version":"1"},"capabilities":{}})["protocolVersion"]=="2025-06-18"
     proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n'); proc.stdin.flush()
-    names={x["name"] for x in rpc("tools/list")["tools"]}; required={"import_asset","import_pbr_textures","normalize_asset","inspect_asset","ensure_uv","generate_lod","bake_texture","retarget_animation","save_pose","apply_pose","list_poses","quality_audit"}; assert len(names)==30 and required<=names,names
+    names={x["name"] for x in rpc("tools/list")["tools"]}; required={"import_asset","import_pbr_textures","normalize_asset","inspect_asset","ensure_uv","generate_lod","bake_texture","retarget_animation","save_pose","apply_pose","list_poses","quality_audit","generate_idle","generate_walk","generate_run","generate_jump","generate_fly","generate_turn","generate_emote","setup_foot_ik","blend_animations","configure_animation_states","set_animation_state","list_animations","audit_animation"}; assert len(names)==43 and required<=names,names
     assert rpc("ping")=={}
     tool("new_scene",fail=True,unexpected=1)
     if not args.protocol_only:
@@ -45,6 +45,19 @@ try:
         tool("auto_weight",mesh="Cube",armature="CustomRig")
         tool("create_animation",object="CustomRig",bone="root",keys=[dict(frame=1,rotation=[0,0,0]),dict(frame=24,rotation=[0,0,20])])
         tool("walk_cycle",armature="Hero_Rig")
+        tool("setup_foot_ik",armature="Hero_Rig",ground_z=0)
+        idle=tool("generate_idle",armature="Hero_Rig",action="IdleAction",cycles=1,intensity=.5)["result"]; assert idle["loop"],idle
+        walk=tool("generate_walk",armature="Hero_Rig",action="WalkAction",cycles=1,speed=1.5,root_motion=False)["result"]; assert walk["loop"],walk
+        tool("generate_run",armature="Hero_Rig",action="RunAction",cycles=1,speed=4,root_motion=True)
+        tool("generate_jump",armature="Hero_Rig",action="JumpAction",height=.7,distance=1.2)
+        tool("generate_fly",armature="Hero_Rig",action="FlyAction",cycles=1,speed=3,root_motion=True)
+        tool("generate_turn",armature="Hero_Rig",action="TurnAction",degrees=90,duration=12,root_motion=False)
+        tool("generate_emote",armature="Hero_Rig",action="WaveAction",kind="wave")
+        audit_animation=tool("audit_animation",armature="Hero_Rig",action="WalkAction",expect_loop=True,root_motion=False)["result"]; assert audit_animation["passed"],audit_animation
+        tool("blend_animations",armature="Hero_Rig",from_action="IdleAction",to_action="WalkAction",start=50,blend_frames=6)
+        state=tool("configure_animation_states",armature="Hero_Rig",states=[dict(state="idle",action="IdleAction"),dict(state="walk",action="WalkAction"),dict(state="run",action="RunAction"),dict(state="jump",action="JumpAction"),dict(state="fly",action="FlyAction"),dict(state="turn",action="TurnAction"),dict(state="emote",action="WaveAction")],initial="idle")["result"]; assert state["state"]=="idle",state
+        tool("set_animation_state",armature="Hero_Rig",state="run")
+        animations=tool("list_animations",armature="Hero_Rig")["result"]; assert len(animations["actions"])>=7 and animations["state"]=="run",animations
         retarget=tool("retarget_animation",source_armature="CustomRig",target_armature="Hero_Rig",bone_map=[dict(source="root",target="pelvis")],start=1,end=24,step=12)["result"]; assert retarget["bones"]==[{"source":"root","target":"pelvis"}],retarget
         tool("save_pose",armature="Hero_Rig",pose="smoke_pose")
         poses=tool("list_poses",armature="Hero_Rig")["result"]; assert poses["poses"][0]["name"]=="smoke_pose",poses

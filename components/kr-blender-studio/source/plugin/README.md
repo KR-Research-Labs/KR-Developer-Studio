@@ -1,4 +1,4 @@
-# KR Blender Studio 1.1.0
+# KR Blender Studio 1.2.0
 Local Blender MCP tool plugin. Install from the top-level INSTALL.ps1 to generate the machine-specific mcp_config.json. The installed plugin uses the H: portable runtime and native C++20 bridge. Use the bundled kr-blender-studio skill for an asset-production workflow.
 
 `import_asset` imports a local absolute `.obj`, `.glb` or `.gltf` file into an
@@ -13,3 +13,12 @@ sampled transforms between compatible armatures; `save_pose`, `apply_pose` and
 `list_poses` keep a pose library inside the native Blender scene. Always inspect
 and audit before export; an audit reports topology, UV/material/weight warnings
 and the selected triangle budget but does not replace visual review.
+
+For a compatible KR humanoid, use `generate_idle`, `generate_walk`,
+`generate_run`, `generate_jump`, `generate_fly`, `generate_turn` and
+`generate_emote` to produce named native Blender Actions. Walk, run, idle and
+fly can loop; walk/run/fly optionally include root motion. `setup_foot_ik`
+creates local foot targets, `blend_animations` creates an NLA transition, and
+`configure_animation_states` / `set_animation_state` provide an explicit
+idle-walk-run-jump-fly-turn-emote state map. Use `audit_animation` before
+export to check keyed bones, loop closure, root motion and foot drift.

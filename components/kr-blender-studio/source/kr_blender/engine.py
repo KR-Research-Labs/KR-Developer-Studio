@@ -281,6 +281,111 @@ def animation(a):
         # Blender 4.3 legacy action API; 4.4+ layered actions may expose legacy curves for first slot.
         for fc in getattr(action,"fcurves",[]):
             for k in fc.keyframe_points: k.interpolation=a.get("interpolation","LINEAR")
+def humanoid(rig):
+    required=("pelvis","spine","head","upper_arm.L","upper_arm.R","thigh.L","thigh.R","shin.L","shin.R","foot.L","foot.R")
+    missing=[n for n in required if n not in rig.pose.bones]
+    if missing: raise ValueError(f"Not a compatible KR humanoid rig; missing: {', '.join(missing)}")
+    return rig
+def new_action(rig,name,kind,loop=False,root_motion=False):
+    if bpy.data.actions.get(name): raise ValueError(f"Action already exists: {name}")
+    rig.animation_data_create(); action=bpy.data.actions.new(name); action.use_fake_user=True; rig.animation_data.action=action
+    action["kr_kind"]=kind; action["kr_loop"]=loop; action["kr_root_motion"]=root_motion
+    return action
+def key_bone(rig,bone,frame,rotation=(0,0,0),location=None):
+    p=rig.pose.bones[bone]; p.rotation_mode="XYZ"; p.rotation_euler=[math.radians(x) for x in rotation]
+    if location is not None: p.location=location; p.keyframe_insert(data_path="location",frame=frame)
+    p.keyframe_insert(data_path="rotation_euler",frame=frame)
+    action=rig.animation_data.action if rig.animation_data else None
+    if action:
+        keyed=set(json.loads(action.get("kr_keyed_bones","[]"))); keyed.add(bone); action["kr_keyed_bones"]=json.dumps(sorted(keyed))
+def key_root(rig,frame,location=None,rotation=None):
+    if location is not None: rig.location=location; rig.keyframe_insert(data_path="location",frame=frame)
+    if rotation is not None: rig.rotation_euler=[math.radians(x) for x in rotation]; rig.keyframe_insert(data_path="rotation_euler",frame=frame)
+    action=rig.animation_data.action if rig.animation_data else None
+    if action: action["kr_has_root_keys"]=True
+def finalize_action(rig,action,start,end,loop):
+    action["kr_start"]=start; action["kr_end"]=end; action["kr_loop_closed"]=loop; bpy.context.scene.frame_start=min(bpy.context.scene.frame_start,start); bpy.context.scene.frame_end=max(bpy.context.scene.frame_end,end)
+    for curve in getattr(action,"fcurves",[]):
+        for point in curve.keyframe_points: point.interpolation="BEZIER"
+        if loop: curve.modifiers.new("CYCLES")
+    return {"armature":rig.name,"action":action.name,"frames":[start,end],"loop":loop,"root_motion":bool(action["kr_root_motion"])}
+def generate_idle(a):
+    rig=humanoid(get(a["armature"],"ARMATURE")); start=a.get("start",1); end=start+24*a.get("cycles",2); strength=a.get("intensity",1); action=new_action(rig,a["action"],"idle",True)
+    for frame,phase in ((start,0),(start+12,1),(end,0)):
+        key_bone(rig,"spine",frame,(0,0,2*strength*phase)); key_bone(rig,"head",frame,(0,2*strength*phase,0)); key_bone(rig,"upper_arm.L",frame,(2*strength*phase,0,3)); key_bone(rig,"upper_arm.R",frame,(-2*strength*phase,0,-3)); key_bone(rig,"pelvis",frame,(0,0,0),[0,0,.015*strength*phase])
+    return finalize_action(rig,action,start,end,True)
+def generate_locomotion(a,kind):
+    rig=humanoid(get(a["armature"],"ARMATURE")); start=a.get("start",1); cycles=a.get("cycles",2); period=16 if kind=="run" else 24; end=start+period*cycles; speed=a.get("speed",4 if kind=="run" else 1.5); root=a.get("root_motion",False); action=new_action(rig,a["action"],kind,True,root)
+    leg=52 if kind=="run" else 34; arm=-28 if kind=="run" else -20; knee=70 if kind=="run" else 45
+    for i in range(cycles*4+1):
+        frame=start+i*period//4; phase=i%4; swing=(0,leg,0,-leg)[phase]; bend=(0,knee,0,knee)[phase]; bob=(0,.035,0,.02)[phase]
+        key_bone(rig,"thigh.L",frame,(swing,0,0)); key_bone(rig,"thigh.R",frame,(-swing,0,0)); key_bone(rig,"shin.L",frame,(bend,0,0)); key_bone(rig,"shin.R",frame,(bend if phase in (1,3) else 0,0,0)); key_bone(rig,"upper_arm.L",frame,(swing*arm/leg,0,0)); key_bone(rig,"upper_arm.R",frame,(-swing*arm/leg,0,0)); key_bone(rig,"pelvis",frame,(0,0,0),[0,0,bob])
+        if root: key_root(rig,frame,[0,(frame-start)/24*speed,0])
+    return finalize_action(rig,action,start,end,True)
+def generate_jump(a):
+    rig=humanoid(get(a["armature"],"ARMATURE")); start=a.get("start",1); end=start+36; height=a.get("height",1); distance=a.get("distance",0); action=new_action(rig,a["action"],"jump",False,True)
+    for offset,z,knee,arm in ((0,0,0,0),(8,0,55,-35),(14,height,5,55),(26,height,5,45),(36,0,50,-25)):
+        f=start+offset; key_bone(rig,"thigh.L",f,(knee,0,0)); key_bone(rig,"thigh.R",f,(knee,0,0)); key_bone(rig,"shin.L",f,(-knee*.65,0,0)); key_bone(rig,"shin.R",f,(-knee*.65,0,0)); key_bone(rig,"upper_arm.L",f,(arm,0,0)); key_bone(rig,"upper_arm.R",f,(arm,0,0)); key_root(rig,f,[0,distance*offset/36,z])
+    return finalize_action(rig,action,start,end,False)
+def generate_fly(a):
+    rig=humanoid(get(a["armature"],"ARMATURE")); start=a.get("start",1); end=start+24*a.get("cycles",2); root=a.get("root_motion",False); speed=a.get("speed",4); action=new_action(rig,a["action"],"fly",True,root)
+    for i in range(a.get("cycles",2)*3+1):
+        f=start+i*8; wave=(0,18,-18)[i%3]; key_bone(rig,"spine",f,(-18,0,0)); key_bone(rig,"head",f,(15,0,0)); key_bone(rig,"upper_arm.L",f,(wave,0,75)); key_bone(rig,"upper_arm.R",f,(-wave,0,-75)); key_bone(rig,"thigh.L",f,(-18,0,0)); key_bone(rig,"thigh.R",f,(-18,0,0))
+        if root: key_root(rig,f,[0,(f-start)/24*speed,1.2+.08*math.sin(i*math.tau/3)])
+    return finalize_action(rig,action,start,end,True)
+def generate_turn(a):
+    rig=humanoid(get(a["armature"],"ARMATURE")); start=a.get("start",1); end=start+a.get("duration",18); degrees=a["degrees"]; root=a.get("root_motion",False); action=new_action(rig,a["action"],"turn",False,root)
+    key_root(rig,start,rotation=[0,0,0]); key_bone(rig,"pelvis",start,(0,0,0)); key_root(rig,end,rotation=[0,0,degrees] if root else None); key_bone(rig,"pelvis",end,(0,0,degrees if not root else 0)); key_bone(rig,"spine",end,(0,0,degrees*.25 if not root else 0))
+    return finalize_action(rig,action,start,end,False)
+def generate_emote(a):
+    rig=humanoid(get(a["armature"],"ARMATURE")); start=a.get("start",1); end=start+36; kind=a["kind"]; action=new_action(rig,a["action"],"emote",False)
+    poses={"wave":(("upper_arm.R",-25,0,55),("forearm.R",0,0,55)),"nod":(("head",20,0,0),),"point":(("upper_arm.R",-55,0,25),("forearm.R",0,0,10)),"celebrate":(("upper_arm.L",-120,0,-20),("upper_arm.R",-120,0,20)),"guard":(("upper_arm.L",-50,0,-35),("upper_arm.R",-50,0,35))}[kind]
+    for f,amount in ((start,0),(start+12,1),(start+24,-1 if kind=="wave" else 1),(end,0)):
+        for bone,x,y,z in poses: key_bone(rig,bone,f,(x*amount,y*amount,z*amount))
+    return finalize_action(rig,action,start,end,False)
+def setup_foot_ik(a):
+    rig=humanoid(get(a["armature"],"ARMATURE")); z=a.get("ground_z",0); targets=[]
+    for side in ("L","R"):
+        name=f"{rig.name}_FootTarget.{side}"; target=bpy.data.objects.get(name)
+        if target is None: target=bpy.data.objects.new(name,None); bpy.context.scene.collection.objects.link(target)
+        target.empty_display_type="CUBE"; target.empty_display_size=.12; target.location=rig.matrix_world@rig.pose.bones[f"foot.{side}"].head; target.location.z=z
+        shin=rig.pose.bones[f"shin.{side}"]; constraint=next((c for c in shin.constraints if c.name=="KR Foot IK"),None) or shin.constraints.new("IK"); constraint.name="KR Foot IK"; constraint.target=target; constraint.chain_count=2; targets.append(target.name)
+    return {"armature":rig.name,"targets":targets,"ground_z":z}
+def blend_animations(a):
+    rig=get(a["armature"],"ARMATURE"); first=bpy.data.actions.get(a["from_action"]); second=bpy.data.actions.get(a["to_action"])
+    if not first or not second: raise ValueError("Both named actions must exist")
+    rig.animation_data_create(); rig.animation_data.action=None; tracks=rig.animation_data.nla_tracks; track=tracks.new(); track.name=f"Blend_{first.name}_to_{second.name}"; start=a.get("start",1); blend=a.get("blend_frames",8)
+    one=track.strips.new(first.name,start,first); duration=max(1,int(first.get("kr_end",first.frame_range[1]))-int(first.get("kr_start",first.frame_range[0]))+1); two=track.strips.new(second.name,start+duration,second); two.blend_type="REPLACE"; two.blend_in=min(blend,duration)
+    return {"armature":rig.name,"track":track.name,"from":first.name,"to":second.name,"blend_frames":blend}
+STATE_KEY="kr_animation_states"
+def configure_animation_states(a):
+    rig=get(a["armature"],"ARMATURE"); mapping={x["state"]:x["action"] for x in a["states"]}
+    if a["initial"] not in mapping: raise ValueError("initial state must be included in states")
+    if any(not bpy.data.actions.get(action) for action in mapping.values()): raise ValueError("A configured action does not exist")
+    rig[STATE_KEY]=json.dumps(mapping,sort_keys=True); rig["kr_animation_state"]=a["initial"]; return set_animation_state({"armature":rig.name,"state":a["initial"]})
+def set_animation_state(a):
+    rig=get(a["armature"],"ARMATURE"); mapping=json.loads(rig.get(STATE_KEY,"{}")); action_name=mapping.get(a["state"])
+    if not action_name or not bpy.data.actions.get(action_name): raise ValueError("State is not configured with an existing action")
+    rig.animation_data_create(); rig.animation_data.action=bpy.data.actions[action_name]; rig["kr_animation_state"]=a["state"]; return {"armature":rig.name,"state":a["state"],"action":action_name}
+def list_animations(a):
+    rig=get(a["armature"],"ARMATURE"); return {"armature":rig.name,"state":rig.get("kr_animation_state"),"states":json.loads(rig.get(STATE_KEY,"{}")),"actions":[{"name":x.name,"frames":[float(x.frame_range[0]),float(x.frame_range[1])],"kind":x.get("kr_kind"),"loop":bool(x.get("kr_loop",False)),"root_motion":bool(x.get("kr_root_motion",False))} for x in bpy.data.actions if x.get("kr_kind")]}
+def audit_animation(a):
+    rig=humanoid(get(a["armature"],"ARMATURE")); action=bpy.data.actions.get(a["action"])
+    if not action: raise ValueError("Action missing")
+    start,end=int(action.get("kr_start",action.frame_range[0])),int(action.get("kr_end",action.frame_range[1])); curves=list(getattr(action,"fcurves",[])); keyed=json.loads(action.get("kr_keyed_bones","[]")); loop=a.get("expect_loop",bool(action.get("kr_loop",False))); root=a.get("root_motion",bool(action.get("kr_root_motion",False))); issues=[]
+    if not keyed: issues.append("no_keyframes")
+    if loop:
+        if curves:
+            gap=max((abs(c.evaluate(start)-c.evaluate(end)) for c in curves),default=0)
+            if gap>.001: issues.append("loop_not_closed")
+        elif not action.get("kr_loop_closed",False): issues.append("loop_not_closed")
+    old_action=rig.animation_data.action if rig.animation_data else None; old_frame=bpy.context.scene.frame_current; rig.animation_data_create(); rig.animation_data.action=action
+    foot_drift={}
+    for side in ("L","R"):
+        bone=rig.pose.bones[f"foot.{side}"]; bpy.context.scene.frame_set(start); p0=(rig.matrix_world@bone.head).copy(); bpy.context.scene.frame_set(end); p1=(rig.matrix_world@bone.head).copy(); foot_drift[side]=round((p1-p0).length,6)
+    bpy.context.scene.frame_set(old_frame); rig.animation_data.action=old_action
+    if not root and any(v>.02 for v in foot_drift.values()) and loop: issues.append("foot_drift")
+    return {"armature":rig.name,"action":action.name,"frames":[start,end],"keyed_bones":keyed,"root_motion":root,"expect_loop":loop,"foot_drift":foot_drift,"issues":issues,"passed":not issues}
 def execute(tool,a,out):
     validate(a,reg[tool][1]); sc=bpy.context.scene; out=Path(out)
     if tool=="new_scene":
@@ -325,6 +430,19 @@ def execute(tool,a,out):
             keys=[{"frame":start+i*6,"rotation":[sign*amp*math.sin(i*math.pi/2),0,0]} for i in range(cycles*4+1)]
             animation({"object":rig.name,"bone":bone,"keys":keys})
         sc.frame_start=start; sc.frame_end=start+cycles*24
+    elif tool=="generate_idle": return generate_idle(a)
+    elif tool=="generate_walk": return generate_locomotion(a,"walk")
+    elif tool=="generate_run": return generate_locomotion(a,"run")
+    elif tool=="generate_jump": return generate_jump(a)
+    elif tool=="generate_fly": return generate_fly(a)
+    elif tool=="generate_turn": return generate_turn(a)
+    elif tool=="generate_emote": return generate_emote(a)
+    elif tool=="setup_foot_ik": return setup_foot_ik(a)
+    elif tool=="blend_animations": return blend_animations(a)
+    elif tool=="configure_animation_states": return configure_animation_states(a)
+    elif tool=="set_animation_state": return set_animation_state(a)
+    elif tool=="list_animations": return list_animations(a)
+    elif tool=="audit_animation": return audit_animation(a)
     elif tool=="create_terrain":
         n=a.get("resolution",48); size=a.get("size",10); h=a.get("height",1); rng=random.Random(a.get("seed",0)); phases=[rng.random()*math.tau for _ in range(4)]
         v=[((x/(n-1)-.5)*size,(y/(n-1)-.5)*size,h*sum(math.sin((x+y*.6)*2**k/n*math.tau+phases[k])*math.cos(y*2**k/n*math.tau)/(2**(k+1)) for k in range(4))) for y in range(n) for x in range(n)]

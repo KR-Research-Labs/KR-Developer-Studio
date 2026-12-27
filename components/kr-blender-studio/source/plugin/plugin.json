@@ -2,7 +2,7 @@
   "$schema":"https://antigravity.google/schemas/v1/plugin.json",
   "name":"kr-blender-studio",
   "displayName":"KR Blender Studio",
-  "version":"1.1.0",
-  "description":"Local Blender asset production: import, PBR, UV/LOD/baking, rigging, retargeting, poses, quality checks and export.",
-  "suggestedPrompts":["Import a GLB, normalize it, assign local PBR maps, generate UVs and LODs, then audit it for desktop.","Retarget an animation between compatible rigs, save a pose, render a preview and export GLB."]
+  "version":"1.2.0",
+  "description":"Local Blender asset production and character animation: PBR, UV/LOD/baking, rigging, locomotion, IK, blending, states, audits and export.",
+  "suggestedPrompts":["Create a character with idle, walk, run, jump and fly actions, then configure its animation states and inspect the audit.","Import a GLB, normalize it, assign local PBR maps, generate UVs and LODs, then audit it for desktop."]
 }
