@@ -49,7 +49,7 @@ def handle(m):
     if not isinstance(p,dict): return None,{"code":-32602,"message":"Invalid params"}
     if method=="initialize":
         v=p.get("protocolVersion")
-        return {"protocolVersion":v if v in VERSIONS else "2025-06-18","capabilities":{"tools":{"listChanged":False}},"serverInfo":{"name":"kr-blender-studio","version":"1.2.0"}},None
+        return {"protocolVersion":v if v in VERSIONS else "2025-06-18","capabilities":{"tools":{"listChanged":False}},"serverInfo":{"name":"kr-blender-studio","version":"1.2.1"}},None
     if method=="ping": return {},None
     if method=="tools/list":
         return {"tools":[{"name":n,"description":d,"inputSchema":s} for n,(d,s,_) in reg.items()]},None

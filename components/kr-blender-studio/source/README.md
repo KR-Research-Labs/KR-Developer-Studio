@@ -44,7 +44,7 @@ Blender-Konfiguration, Joblogs und temporäre Dateien bleiben lokal. Blender-Pyt
 - transform_object / mesh_modifier: Position, Rotation, Skalierung; Subdivision, Bevel, Decimation, Solidify
 - create_material: PBR-Basisfarbe, Metall, Rauheit, Noise/Checker
 - create_character: stilisierte segmentierte 13-Knochen-Figur mit deterministischen Gewichten (kein hochrealistischer organischer Sculpt)
-- create_armature / auto_weight: eigene Knochensysteme und Blender-Autogewichtung
+- create_armature / auto_weight: eigene Knochensysteme und robuste Blender-Autogewichtung mit Heat-, Proxy-Transfer- und Envelope-Fallback
 - create_animation / walk_cycle / retarget_animation: Objekt-/Bone-Keyframes, prozeduraler In-place-Zyklus und abgetastetes Retargeting zwischen kompatiblen Rigs
 - generate_idle / generate_walk / generate_run / generate_jump / generate_fly / generate_turn / generate_emote: benannte native Actions für grundlegende Charakterbewegungen und Gesten
 - setup_foot_ik / blend_animations: lokale IK-Fußziele und Blender-NLA-Übergänge zwischen gespeicherten Actions
@@ -59,6 +59,8 @@ Blender-Konfiguration, Joblogs und temporäre Dateien bleiben lokal. Blender-Pyt
 
 Positionen in Blender-Einheiten, Rotationen in Grad. Blender-Rendering nutzt CPU-Cycles, 4 Threads, 12 Samples, 128–1024 px; auf deiner Vega-GPU wird kein ungetesteter HIP-Support vorausgesetzt. Vorschauen sind auf Qualitätssichtung ausgelegt, nicht finale Produktionsrenderings.
 Die visuelle Qualität bewertet der Antigravity-Agent anhand des MCP-Bildes; Blender liefert zusätzlich Topologiemessungen, profilbasierte Qualitätsberichte und Bewegungs-Audits. IK-Fußziele und NLA-Übergänge sind enthalten, aber keine automatische Retopologie, UV-Überlappungsprüfung, Selbstüberschneidungsanalyse oder Motion-Capture. Der Demo-Walkcycle hat keine physikalische Fußkontakt-/IK-Korrektur. Das Addon ist bewusst klein; die vollständigen 43 Tools liegen im MCP.
+
+`auto_weight` nutzt standardmäßig Heat Weights. Bei unvollständiger Gewichtung berechnet es die Gewichte auf einer temporären, bei 0,0005 geschweißten Proxy-Kopie und überträgt ausschließlich Vertex Groups über die nächstgelegene Flächeninterpolation zurück auf das Original. Dadurch bleiben UVs, Materialien und Originaltopologie erhalten. Scheitert auch dieser Weg, folgt Blender Envelope Weighting. Der Rückgabewert dokumentiert verwendete Methode und verworfene Versuche. Das ist eine robuste Fallback-Kette, keine Garantie für korrekte Deformation beliebiger KI-Geometrie oder eines unpassenden Rigs; vor Export sind Sichtprüfung und Animation-Audit erforderlich.
 
 ## Reproduzierbarkeit
 Linux-Test: `./BUILD_LINUX.sh && python3 -B tests/smoke.py --animation-render` (Blender 4.3.2, g++ 14+, Python 3.10+). Windows: TEST.ps1. Die Suite benutzt jedes Tool über einen echten stdio-MCP-Client, prüft erwartete Fehler, tatsächliche Dateien, PNG-Header, Rig und Vertexgewichte. Testprojektnamen sind zufällig, Terrain-Seed fest. Testausgaben und Logs liegen unter projects bzw. test-projects. Siehe docs/TEST_REPORT.md für den tatsächlich ausgeführten Stand.

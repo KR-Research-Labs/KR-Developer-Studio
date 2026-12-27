@@ -1,4 +1,4 @@
-# KR Blender Studio 1.2.0
+# KR Blender Studio 1.2.1
 Local Blender MCP tool plugin. Install from the top-level INSTALL.ps1 to generate the machine-specific mcp_config.json. The installed plugin uses the H: portable runtime and native C++20 bridge. Use the bundled kr-blender-studio skill for an asset-production workflow.
 
 `import_asset` imports a local absolute `.obj`, `.glb` or `.gltf` file into an
@@ -22,3 +22,13 @@ creates local foot targets, `blend_animations` creates an NLA transition, and
 `configure_animation_states` / `set_animation_state` provide an explicit
 idle-walk-run-jump-fly-turn-emote state map. Use `audit_animation` before
 export to check keyed bones, loop closure, root motion and foot drift.
+
+`auto_weight` defaults to an automatic three-stage binding path: Blender heat
+weights, then heat weights on a temporary mesh welded at `0.0005` followed by
+nearest-face-interpolated vertex-group transfer back to the original mesh, then
+Blender envelope weights. The proxy affects only a temporary mesh; original UVs,
+materials and topology remain unchanged. The returned report identifies the
+accepted method and records rejected attempts. This improves recovery from
+common imported-asset topology failures, but cannot prove that arbitrary mesh
+topology or an anatomically unsuitable rig will deform correctly; inspect and
+audit the final result.

@@ -386,6 +386,59 @@ def audit_animation(a):
     bpy.context.scene.frame_set(old_frame); rig.animation_data.action=old_action
     if not root and any(v>.02 for v in foot_drift.values()) and loop: issues.append("foot_drift")
     return {"armature":rig.name,"action":action.name,"frames":[start,end],"keyed_bones":keyed,"root_motion":root,"expect_loop":loop,"foot_drift":foot_drift,"issues":issues,"passed":not issues}
+def weight_stats(o):
+    weighted=sum(any(g.weight>0 for g in vertex.groups) for vertex in o.data.vertices)
+    return {"weighted_vertices":weighted,"total_vertices":len(o.data.vertices),"vertex_groups":len(o.vertex_groups)}
+def clear_armature_binding(o,rig):
+    for group in list(o.vertex_groups): o.vertex_groups.remove(group)
+    for modifier in list(o.modifiers):
+        if modifier.type=="ARMATURE" and modifier.object==rig: o.modifiers.remove(modifier)
+    if o.parent==rig: o.parent=None
+def parent_with_weights(o,rig,kind):
+    active(o); rig.select_set(True); bpy.context.view_layer.objects.active=rig
+    result=bpy.ops.object.parent_set(type=kind)
+    if "FINISHED" not in result: raise RuntimeError(f"Blender did not finish {kind} weighting")
+def heat_weights(o,rig):
+    clear_armature_binding(o,rig); parent_with_weights(o,rig,"ARMATURE_AUTO")
+    stats=weight_stats(o)
+    if stats["weighted_vertices"]!=stats["total_vertices"]: raise RuntimeError(f"heat weights covered {stats['weighted_vertices']}/{stats['total_vertices']} vertices")
+    return stats
+def add_armature_modifier(o,rig):
+    o.parent=rig
+    modifier=o.modifiers.new("KR Armature","ARMATURE"); modifier.object=rig
+def proxy_heat_transfer(o,rig):
+    clear_armature_binding(o,rig)
+    proxy=o.copy(); proxy.data=o.data.copy(); proxy_mesh=proxy.data; proxy.name=f"{o.name}_KR_WeightProxy"; (o.users_collection[0] if o.users_collection else bpy.context.scene.collection).objects.link(proxy)
+    try:
+        bm=bmesh.new(); bm.from_mesh(proxy.data)
+        try: bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0005); bm.to_mesh(proxy.data); proxy.data.update()
+        finally: bm.free()
+        heat=heat_weights(proxy,rig)
+        if heat["weighted_vertices"]!=heat["total_vertices"]: raise RuntimeError("proxy heat weights are incomplete")
+        clear_armature_binding(o,rig)
+        for group in proxy.vertex_groups: o.vertex_groups.new(name=group.name)
+        transfer=o.modifiers.new("KR Weight Transfer","DATA_TRANSFER"); transfer.object=proxy; transfer.use_vert_data=True; transfer.data_types_verts={"VGROUP_WEIGHTS"}; transfer.vert_mapping="POLYINTERP_NEAREST"; transfer.mix_mode="REPLACE"; transfer.mix_factor=1.0; transfer.layers_vgroup_select_src="ALL"; transfer.layers_vgroup_select_dst="NAME"
+        active(o); bpy.ops.object.modifier_apply(modifier=transfer.name)
+        add_armature_modifier(o,rig); stats=weight_stats(o)
+        if stats["weighted_vertices"]!=stats["total_vertices"]: raise RuntimeError(f"transferred weights covered {stats['weighted_vertices']}/{stats['total_vertices']} vertices")
+        return stats
+    finally:
+        if proxy.name in bpy.data.objects: bpy.data.objects.remove(proxy,do_unlink=True)
+        if proxy_mesh.users==0: bpy.data.meshes.remove(proxy_mesh)
+def envelope_weights(o,rig):
+    clear_armature_binding(o,rig); parent_with_weights(o,rig,"ARMATURE_ENVELOPE")
+    stats=weight_stats(o)
+    if stats["weighted_vertices"]!=stats["total_vertices"]: raise RuntimeError(f"envelope weights covered {stats['weighted_vertices']}/{stats['total_vertices']} vertices")
+    return stats
+def robust_auto_weight(a):
+    o=get(a["mesh"],"MESH"); rig=get(a["armature"],"ARMATURE"); strategy=a.get("strategy","auto"); attempts=[]
+    options={"heat":[("heat",heat_weights)],"proxy":[("proxy_transfer",proxy_heat_transfer)],"envelope":[("envelope",envelope_weights)],"auto":[("heat",heat_weights),("proxy_transfer",proxy_heat_transfer),("envelope",envelope_weights)]}[strategy]
+    for method,operation in options:
+        try:
+            stats=operation(o,rig); return {"mesh":o.name,"armature":rig.name,"method":method,"strategy":strategy,"stats":stats,"attempts":attempts+[{"method":method,"result":"accepted"}]}
+        except Exception as error:
+            clear_armature_binding(o,rig); attempts.append({"method":method,"result":"rejected","reason":str(error)[:240]})
+    raise RuntimeError("Automatic weighting failed: "+json.dumps(attempts,ensure_ascii=False))
 def execute(tool,a,out):
     validate(a,reg[tool][1]); sc=bpy.context.scene; out=Path(out)
     if tool=="new_scene":
@@ -417,9 +470,7 @@ def execute(tool,a,out):
         o=get(a["object"],"MESH"); m=material(a["name"],a["color"],a.get("metallic",0),a.get("roughness",.45),a.get("texture","solid")); o.data.materials.clear(); o.data.materials.append(m)
     elif tool=="create_character": return character(a)
     elif tool=="create_armature": armature(a["name"],a["bones"])
-    elif tool=="auto_weight":
-        o=get(a["mesh"],"MESH"); rig=get(a["armature"],"ARMATURE"); active(o); rig.select_set(True); bpy.context.view_layer.objects.active=rig; bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-        if not any(v.groups for v in o.data.vertices): raise ValueError("Automatic weighting produced no weights")
+    elif tool=="auto_weight": return robust_auto_weight(a)
     elif tool=="create_animation": animation(a)
     elif tool=="walk_cycle":
         rig=get(a["armature"],"ARMATURE"); start=a.get("start",1); cycles=a.get("cycles",1)

@@ -33,7 +33,7 @@ add("create_material","Create and assign a procedural PBR material.",{"name":nam
 add("create_character","Create a stylized articulated humanoid with weighted skinned mesh and skeleton.",{"name":name,"height":N(minimum=.5,maximum=10),"color":vec(4,0,1)},["name"],True)
 bone=obj({"name":name,"head":vec(),"tail":vec(),"parent":name},["name","head","tail"])
 add("create_armature","Create custom hierarchical armature; parents must precede children.",{"name":name,"bones":arr(bone,1,128)},["name","bones"],True)
-add("auto_weight","Bind mesh to armature using Blender automatic weights.",{"mesh":name,"armature":name},["mesh","armature"],True)
+add("auto_weight","Bind mesh to armature: heat weights, welded proxy transfer fallback, then envelopes.",{"mesh":name,"armature":name,"strategy":enum("auto","heat","proxy","envelope")},["mesh","armature"],True)
 key=obj({"frame":I(minimum=1,maximum=10000),"location":vec(),"rotation":vec(),"scale":vec(3,.001,100)},["frame"])
 add("create_animation","Insert object or pose-bone transform keyframes, angles in degrees.",{"object":name,"bone":name,"keys":arr(key,1,500),"interpolation":enum("LINEAR","BEZIER","CONSTANT")},["object","keys"],True)
 add("walk_cycle","Animate the built-in humanoid rig.",{"armature":name,"start":I(minimum=1,maximum=9900),"cycles":I(minimum=1,maximum=4)},["armature"],True)

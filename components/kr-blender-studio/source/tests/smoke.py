@@ -42,7 +42,8 @@ try:
         tool("create_character",name="Hero",height=1.8)
         q=tool("validate_mesh",object="Hero")["result"][0]; assert q["weighted_vertices"]==q["vertices"] and q["degenerate_faces"]==0,q
         tool("create_armature",name="CustomRig",bones=[dict(name="root",head=[2,0,0],tail=[2,0,2])])
-        tool("auto_weight",mesh="Cube",armature="CustomRig")
+        direct_weights=tool("auto_weight",mesh="Cube",armature="CustomRig")["result"]; assert direct_weights["stats"]["weighted_vertices"]==direct_weights["stats"]["total_vertices"],direct_weights
+        proxy_weights=tool("auto_weight",mesh="Cube",armature="CustomRig",strategy="proxy")["result"]; assert proxy_weights["method"]=="proxy_transfer" and proxy_weights["stats"]["weighted_vertices"]==proxy_weights["stats"]["total_vertices"],proxy_weights
         tool("create_animation",object="CustomRig",bone="root",keys=[dict(frame=1,rotation=[0,0,0]),dict(frame=24,rotation=[0,0,20])])
         tool("walk_cycle",armature="Hero_Rig")
         tool("setup_foot_ik",armature="Hero_Rig",ground_z=0)
