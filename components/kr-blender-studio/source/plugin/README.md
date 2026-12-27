@@ -1,5 +1,15 @@
-# KR Blender Studio 1.0.0
+# KR Blender Studio 1.1.0
 Local Blender MCP tool plugin. Install from the top-level INSTALL.ps1 to generate the machine-specific mcp_config.json. The installed plugin uses the H: portable runtime and native C++20 bridge. Use the bundled kr-blender-studio skill for an asset-production workflow.
 
 `import_asset` imports a local absolute `.obj`, `.glb` or `.gltf` file into an
 existing project scene and returns the imported mesh and armature objects.
+
+For imported production assets use this order: `inspect_asset` →
+`normalize_asset` → `import_pbr_textures` → `ensure_uv` → `generate_lod` /
+`bake_texture` → `quality_audit`. PBR texture import accepts a local absolute
+directory and recognizes base-color, normal, roughness, metallic, AO and
+emission maps from common filename fragments. `retarget_animation` copies
+sampled transforms between compatible armatures; `save_pose`, `apply_pose` and
+`list_poses` keep a pose library inside the native Blender scene. Always inspect
+and audit before export; an audit reports topology, UV/material/weight warnings
+and the selected triangle budget but does not replace visual review.

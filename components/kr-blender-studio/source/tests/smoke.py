@@ -1,4 +1,4 @@
-import argparse,base64,json,subprocess,sys,uuid,struct
+import argparse,base64,json,subprocess,sys,uuid,struct,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(); p.add_argument("--protocol-only",action="store_true"); p.add_argument("--animation-render",action="store_true"); args=p.parse_args()
@@ -23,7 +23,7 @@ def tool(op,fail=False,**kw):
 try:
     assert rpc("initialize",{"protocolVersion":"2025-06-18","clientInfo":{"name":"test","version":"1"},"capabilities":{}})["protocolVersion"]=="2025-06-18"
     proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n'); proc.stdin.flush()
-    names={x["name"] for x in rpc("tools/list")["tools"]}; assert len(names)==19 and "import_asset" in names,names
+    names={x["name"] for x in rpc("tools/list")["tools"]}; required={"import_asset","import_pbr_textures","normalize_asset","inspect_asset","ensure_uv","generate_lod","bake_texture","retarget_animation","save_pose","apply_pose","list_poses","quality_audit"}; assert len(names)==30 and required<=names,names
     assert rpc("ping")=={}
     tool("new_scene",fail=True,unexpected=1)
     if not args.protocol_only:
@@ -34,16 +34,29 @@ try:
         tool("transform_object",name="Cube",scale=[.5,.5,.5])
         tool("mesh_modifier",object="Cube",kind="BEVEL",amount=.08,apply=True)
         tool("create_material",name="Copper",object="Cube",color=[.7,.3,.1,1],metallic=.8,texture="noise")
+        normalized=tool("normalize_asset",object="Cube",unit_scale=1,center=True)["result"]; assert normalized["normalized"][0]["object"]=="Cube",normalized
+        uv=tool("ensure_uv",object="Cube",mode="smart_project")["result"]; assert uv["uv_layers"],uv
+        lod=tool("generate_lod",object="Cube",levels=2,ratio=.5)["result"]; assert len(lod["lods"])==2,lod
+        inspected=tool("inspect_asset",object="Cube")["result"]; assert inspected["uv_layers"] and inspected["materials"],inspected
+        audit=tool("quality_audit",object="Cube",profile="mobile")["result"]; assert audit["passed"],audit
         tool("create_character",name="Hero",height=1.8)
         q=tool("validate_mesh",object="Hero")["result"][0]; assert q["weighted_vertices"]==q["vertices"] and q["degenerate_faces"]==0,q
         tool("create_armature",name="CustomRig",bones=[dict(name="root",head=[2,0,0],tail=[2,0,2])])
         tool("auto_weight",mesh="Cube",armature="CustomRig")
         tool("create_animation",object="CustomRig",bone="root",keys=[dict(frame=1,rotation=[0,0,0]),dict(frame=24,rotation=[0,0,20])])
         tool("walk_cycle",armature="Hero_Rig")
+        retarget=tool("retarget_animation",source_armature="CustomRig",target_armature="Hero_Rig",bone_map=[dict(source="root",target="pelvis")],start=1,end=24,step=12)["result"]; assert retarget["bones"]==[{"source":"root","target":"pelvis"}],retarget
+        tool("save_pose",armature="Hero_Rig",pose="smoke_pose")
+        poses=tool("list_poses",armature="Hero_Rig")["result"]; assert poses["poses"][0]["name"]=="smoke_pose",poses
+        tool("apply_pose",armature="Hero_Rig",pose="smoke_pose",frame=25)
         tool("create_terrain",name="Ground",size=5,height=.1,resolution=16,seed=42)
         tool("setup_scene")
         data=tool("inspect_scene"); assert any(o["name"]=="Hero_Rig" and len(o["bones"])==13 for o in data["result"]["objects"])
-        tool("render_preview",resolution=128,view="three_quarter",frame=7)
+        preview=tool("render_preview",resolution=128,view="three_quarter",frame=7)
+        texture_dir=Path(preview["result"]["image"]).parent/"smoke_pbr"; texture_dir.mkdir(exist_ok=True)
+        shutil.copyfile(preview["result"]["image"],texture_dir/"cube_basecolor.png")
+        pbr=tool("import_pbr_textures",object="Cube",directory=str(texture_dir))["result"]; assert pbr["textures"],pbr
+        baked=tool("bake_texture",object="Cube",kind="diffuse",resolution=128)["result"]; assert Path(baked["image"]).is_file(),baked
         if args.animation_render:
             d=tool("render_animation",start=1,end=2,resolution=128); assert len(d["result"]["frames"])==2
         imported_glb=None

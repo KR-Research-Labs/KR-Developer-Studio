@@ -2,7 +2,7 @@
   "$schema":"https://antigravity.google/schemas/v1/plugin.json",
   "name":"kr-blender-studio",
   "displayName":"KR Blender Studio",
-  "version":"1.0.0",
-  "description":"Local Blender modeling, materials, rigging, animation, rendering and asset export.",
-  "suggestedPrompts":["Create a stylized character, animate a walk cycle and render three views.","Create an original game asset and export it as GLB."]
+  "version":"1.1.0",
+  "description":"Local Blender asset production: import, PBR, UV/LOD/baking, rigging, retargeting, poses, quality checks and export.",
+  "suggestedPrompts":["Import a GLB, normalize it, assign local PBR maps, generate UVs and LODs, then audit it for desktop.","Retarget an animation between compatible rigs, save a pose, render a preview and export GLB."]
 }
